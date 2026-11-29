@@ -1,6 +1,6 @@
 // Garage: funziona anche senza rete. Prima prova la rete (così gli aggiornamenti arrivano subito),
 // se non c'è usa la copia salvata.
-const CACHE = "garage-v22";
+const CACHE = "garage-v23";
 const ASSETS = ["./", "./index.html", "./config.js", "./manifest.json", "./icon-180.png", "./icon-192.png", "./icon-512.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"];
 
@@ -20,7 +20,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const res = await withTimeout(fetch(req), 5000);
+      const res = await withTimeout(fetch(req, { cache: "no-cache" }), 6000);
       if (res && res.ok) cache.put(req.mode === "navigate" ? "./index.html" : req, res.clone());
       return res;
     } catch (err) {

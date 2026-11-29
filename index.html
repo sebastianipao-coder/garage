@@ -1402,6 +1402,9 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       },
     });
     ["f_np1", "f_np2"].forEach(id => { const el = document.getElementById(id); if (el) el.setAttribute("autocomplete", "new-password"); });
+    const acts = document.querySelector("#mf .modal-acts");
+    if (acts) acts.insertAdjacentHTML("beforebegin", `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:.5px solid var(--line);padding-top:12px"><span style="color:var(--muted);font-size:13px">Versione app ${APP_VERSION}</span><button type="button" class="btn sm" id="aggiorna">Aggiorna l'app</button></div>`);
+    const ag = document.getElementById("aggiorna"); if (ag) ag.onclick = () => { ag.disabled = true; ag.textContent = "Aggiorno…"; window.__garageAggiorna(); };
   };
   $("#invite").onclick = openInvite;
   $("#logout").onclick = async () => { await sb.auth.signOut(); };
@@ -1464,7 +1467,20 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  const APP_VERSION = "2026.11.29-c";
+  if ("serviceWorker" in navigator) {
+    let ricaricato = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+      reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {}));
+  }
+  window.__garageAggiorna = async () => {
+    try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.update(); } catch (e) {}
+    try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+    location.replace(location.pathname + "?r=" + Date.now() + location.hash);
+  };
 })();
 </script>
 </body>
