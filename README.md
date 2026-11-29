@@ -39,3 +39,7 @@ L'app si apre e mostra i dati anche senza connessione (copia salvata sul disposi
 ## Ricambi e riparazioni
 
 Quando registri un intervento puoi indicare i ricambi usati (dal magazzino) e le quantità: vengono scalati automaticamente. Modificando l'intervento il magazzino si corregge; eliminandolo i ricambi tornano disponibili. Se non indichi il costo, viene calcolato dai prezzi dei ricambi usati.
+
+## Check mensile
+
+Sezione **Check** (per ora per il punto vendita BO): stessa tabella del foglio cartaceo (numero moto, km, targa, ultimo tagliando, controlli Sì/No, altre problematiche). Al salvataggio aggiorna km e ultimo tagliando della moto; ogni "No" diventa un problema aperto ("Da sistemare") e parte una notifica a chi ha le notifiche attive. Con "Risolvi" si registra l'intervento (anche con ricambi) e il problema si chiude. Per aggiungere altri punti vendita: costante `CHECK_SEDI` in `index.html`.

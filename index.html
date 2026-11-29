@@ -143,6 +143,35 @@ input[type=search] { padding-left: 14px; }
 .rp-add { display: flex; gap: 8px; flex-wrap: wrap; }
 .rp-add select { flex: 1 1 180px; min-width: 0; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--fill); }
 .rp-add input { width: 70px; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--fill); }
+.sheet { background: var(--surface); border-radius: 16px; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
+.sheet-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; align-items: center; }
+.sheet-brand { font-weight: 800; font-size: 26px; letter-spacing: -.01em; text-transform: uppercase; line-height: 1; }
+.sheet-brand small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: none; margin-top: 6px; letter-spacing: 0; }
+.sheet table { width: 100%; border-collapse: collapse; }
+.sheet th, .sheet td { border: 1.5px solid var(--ink); padding: 6px 8px; font-size: 14px; }
+.sheet-info th { text-transform: uppercase; font-weight: 700; font-size: 12.5px; color: var(--ink); white-space: nowrap; width: 1%; }
+.sheet-info td { padding: 0; }
+.sheet-info input, .sheet-info select { width: 100%; border: 0; background: transparent; padding: 8px; font-size: 15px; color: var(--ink); min-width: 0; }
+.sheet-info td.ro { padding: 8px; font-weight: 600; }
+.sheet-tab thead th { text-transform: uppercase; font-weight: 700; text-align: center; font-size: 13px; }
+.sheet-tab thead th:first-child { text-align: left; }
+.sheet-tab td.v { text-transform: uppercase; font-weight: 700; font-size: 14.5px; }
+.sheet-tab td.v small { text-transform: uppercase; font-weight: 600; font-size: 10.5px; color: var(--muted); }
+.sheet-tab td.b { width: 56px; text-align: center; padding: 4px; }
+.ckb { width: 44px; height: 40px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--fill); font-size: 20px; font-weight: 700; color: transparent; cursor: pointer; }
+.ckb.si.on { background: #34c759; border-color: #34c759; color: #fff; }
+.ckb.no.on { background: #ff3b30; border-color: #ff3b30; color: #fff; }
+.ck-nota { width: 100%; margin-top: 6px; padding: 7px 9px; border: 0; border-radius: 8px; background: var(--bad-soft); color: var(--ink); font-size: 14px; text-transform: none; font-weight: 400; }
+.sheet-nb { text-transform: uppercase; font-weight: 700; text-align: center; font-size: 13.5px; margin: 0; }
+.sheet-nb span { display: block; text-transform: none; font-weight: 600; color: var(--accent); margin-top: 4px; }
+.sheet-altre { border: 1.5px solid var(--ink); }
+.sheet-altre div { text-transform: uppercase; font-weight: 700; text-align: center; padding: 6px; border-bottom: 1.5px solid var(--ink); font-size: 14px; }
+.sheet-altre textarea { width: 100%; min-height: 90px; border: 0; background: transparent; padding: 10px; resize: vertical; color: var(--ink); font-size: 15px; }
+.ck-moto-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.ck-chip { display: inline-flex; flex-direction: column; gap: 1px; align-items: flex-start; border: 0; border-radius: 12px; padding: 8px 12px; background: var(--surface); cursor: pointer; text-align: left; }
+.ck-chip b { font-size: 14px; } .ck-chip small { font-size: 12px; color: var(--muted); }
+.ck-chip.done small { color: var(--ok); } .ck-chip.prob small { color: var(--bad); }
+.ck-chip.sel { box-shadow: 0 0 0 2px var(--accent); }
 .chk { display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: var(--fill); border-radius: 10px; cursor: pointer; }
 .chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .offline { background: var(--accent-soft); color: var(--accent); }
@@ -266,6 +295,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     <div class="top-acts"><button class="btn sm ghost" id="tema" title="Tema" aria-label="Tema: automatico">◐</button><button class="btn sm ghost" id="notif" hidden title="Notifiche" aria-label="Notifiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button><button class="btn sm" id="invite" hidden>Invita</button><button class="btn sm ghost" id="account" hidden>Account</button><button class="btn sm ghost" id="logout" hidden>Esci</button></div>
     <nav class="tabs" id="tabs">
       <a href="#moto" data-v="moto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 10h6l3.5 6.5M15 10l-2-4h3M9 10l2.5 6.5H15"/></svg><span>Moto</span><span class="badge" id="badge" hidden></span></a>
+      <a href="#check" data-v="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3.5h6v1M9 11l1.8 1.8L14.5 9M9 16.5h6"/></svg><span>Check</span><span class="badge" id="badgeck" hidden></span></a>
       <a href="#ricambi" data-v="ricambi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8"/></svg><span>Ricambi</span></a>
       <a href="#report" data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"/></svg><span>Report</span></a>
     </nav>
@@ -277,8 +307,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
 <script>
 (() => {
   // ---------- state ----------
-  const COLS = ["moto", "interventi", "documenti", "ricambi", "spostamenti"];
-  const S = { moto: [], interventi: [], documenti: [], ricambi: [], spostamenti: [] };
+  const COLS = ["moto", "interventi", "documenti", "ricambi", "spostamenti", "controlli"];
+  const S = { moto: [], interventi: [], documenti: [], ricambi: [], spostamenti: [], controlli: [] };
   const loaded = new Set();
   let sb = null, session = null, membro = null, canWrite = true, offline = false, failed = false, setup = false;
   let recovery = /type=recovery/.test(location.hash + location.search);
@@ -531,17 +561,18 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       read: () => sel.map(x => ({ id: x.id, qta: x.qta })),
     };
   }
-  function formInt(motoIdX, it) {
+  function formInt(motoIdX, it, risolvi) {
     const m = getMoto(motoIdX);
+    if (risolvi) it = undefined;
     openForm({
-      title: it ? "Modifica intervento" : `Nuovo intervento · ${motoName(m)}`,
+      title: risolvi ? `Risolvi: ${risolvi.voce} · ${motoName(m)}` : it ? "Modifica intervento" : `Nuovo intervento · ${motoName(m)}`,
       fields: [
         { id: "data", label: "Data", type: "date", required: true, value: it?.data || today() },
-        { id: "tipo", label: "Tipo di intervento", required: true, value: it?.tipo || "", list: [...new Set([...TIPI_INT, ...S.interventi.map(x => x.tipo).filter(Boolean)])], hint: "Scegli dai suggerimenti o scrivi quello che vuoi" },
+        { id: "tipo", label: "Tipo di intervento", required: true, value: it?.tipo || (risolvi ? (risolvi.voce === "Altre problematiche" ? "Riparazione" : risolvi.voce) : ""), list: [...new Set([...TIPI_INT, ...S.interventi.map(x => x.tipo).filter(Boolean)])], hint: "Scegli dai suggerimenti o scrivi quello che vuoi" },
         { id: "km", label: "Km al momento", type: "number", value: it?.km ?? m?.km },
         { id: "costo", label: "Costo totale (€)", type: "number", step: "0.01", value: it?.costo, hint: "Se lo lasci vuoto uso il costo dei ricambi usati" },
         ricambiPicker(it?.ricambi),
-        { id: "descrizione", label: "Cosa è stato fatto", type: "textarea", full: true, value: it?.descrizione },
+        { id: "descrizione", label: "Cosa è stato fatto", type: "textarea", full: true, value: it?.descrizione ?? (risolvi ? `Risolto problema dal check: ${risolvi.voce}${risolvi.nota ? " (" + risolvi.nota + ")" : ""}` : "") },
         { id: "officina", label: "Officina / chi l'ha fatto", full: true, value: it?.officina },
       ],
       onSubmit: async (v) => {
@@ -561,7 +592,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
           const r = getRc(rid);
           if (r && d) await save("ricambi", rid, { quantita: Math.max(0, (Number(r.quantita) || 0) - d) });
         }
-        if (m && v.km != null && v.km > (Number(m.km) || 0)) { await save("moto", m.id, { km: v.km }); }
+        if (m && v.km != null && v.km > (Number(getMoto(m.id)?.km) || 0)) { await save("moto", m.id, { km: v.km }); }
+        if (risolvi) await chiudiProblema(motoIdX, risolvi.id);
         const nUsati = usati.reduce((a, x) => a + x.qta, 0);
         toast(nUsati ? `Intervento salvato · ${nUsati} ${nUsati === 1 ? "ricambio scalato" : "ricambi scalati"} dal magazzino` : "Intervento salvato");
       },
@@ -611,6 +643,123 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
         toast(`Spostata in ${a}`);
       },
     });
+  }
+  // ---------- problemi aperti e check mensile ----------
+  const CHECK_SEDI = ["BO"];
+  const VOCI_CHECK = [
+    ["cavalletti", "Cavalletti", "ci sono e sono funzionanti?"],
+    ["luci", "Luci", "funzionano frecce e fari?"],
+    ["contakm", "Conta km", "segna i km e la velocità?"],
+    ["freni", "Freni", "funzionano?"],
+    ["olio", "Olio", "il livello dell'olio è corretto?"],
+    ["gomme", "Gomme", "sono gonfie e non lisce?"],
+    ["specchietti", "Specchietti", "ci sono e sono integri?"],
+  ];
+  const meseCorr = () => today().slice(0, 7);
+  const nomeMese = (ym) => { const [y, m] = ym.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" }); };
+  const is50 = (m) => !!m && (m.bolloEsente || /^X[A-Z0-9]{5}$/i.test(m.targa || "") || /\b50\b|50cc/i.test(m.modello || ""));
+  const problemiAperti = () => S.moto.filter(isAttiva).flatMap(m => (m.problemi || []).map(p => ({ ...p, moto: m })));
+  const motoCheck = (sede) => S.moto.filter(m => isAttiva(m) && (m.sede || "") === sede).sort(byNum);
+  const checkDelMese = (motoId, ym = meseCorr()) => S.controlli.filter(c => c.motoId === motoId && (c.data || "").startsWith(ym)).sort((a, b) => (b.creato || "").localeCompare(a.creato || ""))[0];
+  const checkDaFare = () => CHECK_SEDI.reduce((a, s) => a + motoCheck(s).filter(m => !checkDelMese(m.id)).length, 0);
+  let ckSede = CHECK_SEDI[0], draft = null;
+  function nuovoDraft(motoId) {
+    const m = getMoto(motoId);
+    draft = { motoId, km: m?.km ?? "", tagliando: m?.ultimoTagliando || "", voci: {}, note: {}, altre: "" };
+  }
+  function vCheck() {
+    const motos = motoCheck(ckSede);
+    if (!motos.length) return `<div class="card empty-big"><h2>Nessuna moto a ${esc(ckSede)}</h2><p>Per usare il check, le moto devono avere la sede ${esc(ckSede)}.</p></div>`;
+    if (!draft || !motos.some(m => m.id === draft.motoId)) nuovoDraft((motos.find(m => !checkDelMese(m.id)) || motos[0]).id);
+    const m = getMoto(draft.motoId);
+    const fatti = motos.filter(x => checkDelMese(x.id)).length;
+    const gia = checkDelMese(m.id);
+    const chips = motos.map(x => { const c = checkDelMese(x.id), np = (x.problemi || []).length;
+      return `<button class="ck-chip${c ? " done" : ""}${np ? " prob" : ""}${x.id === m.id ? " sel" : ""}" data-act="ckMoto" data-id="${esc(x.id)}"><b>N. ${esc(x.numero ?? "–")} · ${esc(x.modello || "")}</b><small>${np ? np + (np === 1 ? " problema aperto" : " problemi aperti") : c ? "Fatto il " + esc(fmtD(c.data)) : "Da fare"}</small></button>`; }).join("");
+    const opt = motos.map(x => `<option value="${esc(x.id)}"${x.id === m.id ? " selected" : ""}>N. ${esc(x.numero ?? "–")} · ${esc(motoName(x))}${checkDelMese(x.id) ? " ✓" : ""}</option>`).join("");
+    const rows = VOCI_CHECK.map(([k, l, q]) => { const v = draft.voci[k];
+      return `<tr><td class="v">${esc(l)} <small>(${esc(q)})</small>${v === "no" ? `<input class="ck-nota" id="ckn_${k}" data-nota="${k}" placeholder="Cosa non va?" value="${esc(draft.note[k] || "")}">` : ""}</td>
+        <td class="b"><button type="button" class="ckb si${v === "si" ? " on" : ""}" data-ck="${k}" data-val="si" aria-label="${esc(l)}: sì" aria-pressed="${v === "si"}">✓</button></td>
+        <td class="b"><button type="button" class="ckb no${v === "no" ? " on" : ""}" data-ck="${k}" data-val="no" aria-label="${esc(l)}: no" aria-pressed="${v === "no"}">✕</button></td></tr>`; }).join("");
+    return `<div class="bar"><h2>Check ${esc(nomeMese(meseCorr()))}</h2><span class="pill ${fatti === motos.length ? "ok" : "warn"}">${fatti} di ${motos.length} fatte</span></div>
+    <div class="ck-moto-chips">${chips}</div>
+    <form class="sheet" id="ckform" novalidate>
+      <div class="sheet-head">
+        <div class="sheet-brand">Check mensile<small>${esc(nomeMese(meseCorr()))}</small></div>
+        <table class="sheet-info">
+          <tr><th>Punto vendita</th><td class="ro">${esc(ckSede)}</td></tr>
+          <tr><th>Numero moto</th><td><select id="ck_moto" aria-label="Numero moto">${opt}</select></td></tr>
+          <tr><th>Kilometri</th><td><input id="ck_km" type="number" inputmode="numeric" min="0" value="${esc(draft.km)}" aria-label="Kilometri"></td></tr>
+          <tr><th>Targa</th><td class="ro">${esc(m.targa || "–")}</td></tr>
+          <tr><th>Ultimo tagliando</th><td><input id="ck_tag" type="date" value="${esc(draft.tagliando)}" aria-label="Ultimo tagliando"></td></tr>
+        </table>
+      </div>
+      ${gia ? `<div class="note offline">Questa moto è già stata controllata il ${esc(fmtD(gia.data))}${gia.chi ? " da " + esc(gia.chi) : ""}. Puoi fare un altro check se serve.</div>` : ""}
+      <button type="button" class="btn" data-act="ckTuttoOk" style="align-self:flex-start">Tutto OK: segna tutti Sì</button>
+      <table class="sheet-tab"><thead><tr><th>Controllo problemi</th><th>Sì</th><th>No</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="sheet-nb">N.B. → Per gli specchietti il 125 ne deve avere 2, il 50 solo quello di sinistra<span>Questa moto: ${is50(m) ? "50cc → solo lo specchietto sinistro" : "oltre 50cc → due specchietti"}</span></p>
+      <div class="sheet-altre"><div>Altre problematiche</div><textarea id="ck_altre" placeholder="Scrivi qui altri problemi o note">${esc(draft.altre)}</textarea></div>
+      <div class="err" id="ckerr"></div>
+      <button type="submit" class="btn pri" id="cksave" style="justify-content:center;padding:13px">Salva check</button>
+    </form>`;
+  }
+  document.addEventListener("input", (e) => {
+    if (!draft || !e.target.closest("#ckform")) return;
+    if (e.target.id === "ck_km") draft.km = e.target.value;
+    if (e.target.id === "ck_tag") draft.tagliando = e.target.value;
+    if (e.target.id === "ck_altre") draft.altre = e.target.value;
+    if (e.target.dataset.nota) draft.note[e.target.dataset.nota] = e.target.value;
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "ck_moto") { nuovoDraft(e.target.value); render(); }
+    if (e.target.id === "ck_tag" && draft) draft.tagliando = e.target.value;
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".ckb"); if (!b || !draft) return;
+    e.preventDefault();
+    const k = b.dataset.ck, v = b.dataset.val;
+    draft.voci[k] = draft.voci[k] === v ? undefined : v;
+    render();
+    if (v === "no" && draft.voci[k] === "no") { const n = document.querySelector(`[data-nota="${k}"]`); if (n) n.focus(); }
+  });
+  document.addEventListener("submit", async (e) => {
+    if (e.target.id !== "ckform") return;
+    e.preventDefault();
+    const m = getMoto(draft.motoId); if (!m) return;
+    const mancano = VOCI_CHECK.filter(([k]) => !draft.voci[k]).map(([, l]) => l);
+    if (mancano.length) { $("#ckerr").textContent = "Manca la risposta per: " + mancano.join(", ") + "."; return; }
+    const km = draft.km === "" ? null : Number(draft.km);
+    if (km != null && (isNaN(km) || km < 0)) { $("#ckerr").textContent = "I kilometri non sono validi."; return; }
+    $("#cksave").disabled = true;
+    try {
+      const chi = session?.user?.email || "";
+      const nuoviProb = VOCI_CHECK.filter(([k]) => draft.voci[k] === "no").map(([k, l]) => ({ voce: l, nota: (draft.note[k] || "").trim() }));
+      if (draft.altre.trim()) nuoviProb.push({ voce: "Altre problematiche", nota: draft.altre.trim() });
+      const cid = newId();
+      await run({ kind: "insert", c: "controlli", id: cid, data: { motoId: m.id, sede: ckSede, data: today(), mese: meseCorr(), km, ultimoTagliando: draft.tagliando || "", voci: { ...draft.voci }, note: { ...draft.note }, altre: draft.altre.trim(), problemi: nuoviProb.map(p => p.voce), chi, creato: stamp() } });
+      const aperti = [...(m.problemi || [])];
+      nuoviProb.forEach(p => {
+        const ex = aperti.find(a => a.voce === p.voce);
+        if (ex) Object.assign(ex, { nota: p.nota || ex.nota, data: today(), chi, controlloId: cid });
+        else aperti.push({ id: newId(), voce: p.voce, nota: p.nota, data: today(), chi, controlloId: cid });
+      });
+      const upd = { problemi: aperti, ultimoCheck: today() };
+      if (km != null) upd.km = km;
+      if (draft.tagliando) upd.ultimoTagliando = draft.tagliando;
+      await save("moto", m.id, upd);
+      if (nuoviProb.length && navigator.onLine && session) {
+        fetch(window.GARAGE_CONFIG.SUPABASE_URL + "/functions/v1/notifiche", { method: "POST", headers: { Authorization: "Bearer " + session.access_token, apikey: window.GARAGE_CONFIG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ alert: { title: `Problemi su N. ${m.numero ?? "–"} ${motoName(m)} (${ckSede})`, body: nuoviProb.map(p => p.voce + (p.nota ? ": " + p.nota : "")).join("\n") } }) }).catch(() => {});
+      }
+      toast(nuoviProb.length ? `Check salvato · ${nuoviProb.length} ${nuoviProb.length === 1 ? "problema segnalato" : "problemi segnalati"}` : "Check salvato · tutto OK");
+      const next = motoCheck(ckSede).find(x => !checkDelMese(x.id));
+      if (next) nuovoDraft(next.id); else draft = null;
+      render(); window.scrollTo(0, 0);
+    } catch (err) { $("#ckerr").textContent = errMsg(err); $("#cksave").disabled = false; }
+  });
+  async function chiudiProblema(motoId, pid) {
+    const m = getMoto(motoId); if (!m) return;
+    await save("moto", motoId, { problemi: (m.problemi || []).filter(p => p.id !== pid) });
   }
   function formRc(r) {
     openForm({
@@ -704,7 +853,11 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
         <div><span class="pill ${s.st.lvl}">${esc(s.st.txt)}</span></div>
         <div>${W() ? `<button class="btn sm renew-desk" data-act="renew" data-id="${esc(s.moto.id)}" data-key="${keyOf(s.tipo)}">Rinnova</button>` : ""}</div>
       </div></div>`).join("")}</div></div>` : "";
-    return alertBox + `<div class="bar"><h2>Le tue moto <span class="num" style="color:var(--muted);font-weight:600">${moto.length}${moto.length !== S.moto.length ? " di " + S.moto.length : ""}</span></h2><div style="display:flex;gap:8px;flex-wrap:wrap">${allSc().length ? `<button class="btn" data-act="calendario">Calendario</button>` : ""}${addBtn("addMoto", "Aggiungi moto")}</div></div>
+    const pa = problemiAperti();
+    const probBox = pa.length ? `<div class="section"><div class="section-h"><h3>Da sistemare</h3></div><div class="list">${pa.map(p => `<div class="row" style="grid-template-columns:1fr auto">
+      <div data-act="openMoto" data-id="${esc(p.moto.id)}" style="cursor:pointer"><b style="color:var(--bad)">${esc(p.voce)}</b> · ${numTag(p.moto).replace('class="nr"', 'class="nr" style="margin:0 4px 0 0"')}${esc(motoName(p.moto))}${p.moto.sede ? ` <span class="tag">${esc(p.moto.sede)}</span>` : ""}<div class="meta">${p.nota ? esc(p.nota) + " · " : ""}segnalato il ${esc(fmtD(p.data))}${p.chi ? " da " + esc(p.chi) : ""}</div></div>
+      <div class="acts">${W() ? `<button class="btn sm" data-act="risolvi" data-id="${esc(p.moto.id)}" data-pid="${esc(p.id)}">Risolvi</button>` : ""}</div></div>`).join("")}</div></div>` : "";
+    return probBox + alertBox + `<div class="bar"><h2>Le tue moto <span class="num" style="color:var(--muted);font-weight:600">${moto.length}${moto.length !== S.moto.length ? " di " + S.moto.length : ""}</span></h2><div style="display:flex;gap:8px;flex-wrap:wrap">${allSc().length ? `<button class="btn" data-act="calendario">Calendario</button>` : ""}${addBtn("addMoto", "Aggiungi moto")}</div></div>
     <div class="filters">
       <input type="search" id="mq" placeholder="Cerca per targa, numero o modello" value="${esc(mq)}" aria-label="Cerca moto">
       <select id="fsede" aria-label="Filtra per sede"><option value="tutte">Tutte le sedi</option>${sedi.map(s => `<option${s === fSede ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>
@@ -715,7 +868,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     <div class="grid-moto">${moto.map(m => {
       const canMove = W() && isAttiva(m);
       return `<div class="swipe card-swipe">${canMove ? `<div class="swipe-right-bg">Sposta</div><div class="swipe-acts"><button class="sa-renew" data-act="sposta" data-id="${esc(m.id)}">Sposta</button></div>` : ""}<button class="moto-card${isAttiva(m) ? "" : " inactive"}" data-act="openMoto" data-id="${esc(m.id)}"${canMove ? ` data-swipe="1" data-full="sposta" data-open="-104"` : ""}>
-        <div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${numTag(m).replace('class="nr"', 'class="nr" style="margin:0"')}${m.sede || canMove ? (canMove ? `<span class="tag sede-tag" data-act="sposta" data-id="${esc(m.id)}" title="Sposta in un altro punto vendita">${esc(m.sede || "Sede?")} ⇄</span>` : `<span class="tag">${esc(m.sede)}</span>`) : ""}${m.stato && m.stato !== "Attiva" ? `<span class="tag${isAttiva(m) ? "" : " off"}">${esc(m.stato)}</span>` : ""}${m.chiaveScorta === "No" ? `<span class="tag off">No scorta</span>` : ""}${m.chiaveMaster === "No" ? `<span class="tag off">No master</span>` : ""}</div><h3 style="margin-top:6px">${esc(motoName(m))}</h3><div class="sub">${[m.anno, m.targa].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</div></div>
+        <div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${numTag(m).replace('class="nr"', 'class="nr" style="margin:0"')}${m.sede || canMove ? (canMove ? `<span class="tag sede-tag" data-act="sposta" data-id="${esc(m.id)}" title="Sposta in un altro punto vendita">${esc(m.sede || "Sede?")} ⇄</span>` : `<span class="tag">${esc(m.sede)}</span>`) : ""}${m.stato && m.stato !== "Attiva" ? `<span class="tag${isAttiva(m) ? "" : " off"}">${esc(m.stato)}</span>` : ""}${(m.problemi || []).length ? `<span class="tag off">${m.problemi.length} ${m.problemi.length === 1 ? "problema" : "problemi"}</span>` : ""}${m.chiaveScorta === "No" ? `<span class="tag off">No scorta</span>` : ""}${m.chiaveMaster === "No" ? `<span class="tag off">No master</span>` : ""}</div><h3 style="margin-top:6px">${esc(motoName(m))}</h3><div class="sub">${[m.anno, m.targa].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</div></div>
         <div class="kv"><div><span>Km</span><b class="num">${m.km != null ? fmtN(m.km) : "–"}</b></div><div><span>Spesa totale</span><b class="num">${fmtE(spesa(m.id))}</b></div></div>
         <div class="scrow">${!isAttiva(m) ? `<span class="pill neutral">${esc(m.stato)}: scadenze non monitorate</span>` : scadOf(m).map(([k, t]) => m[k] ? `<span class="pill ${stato(m[k]).lvl}">${t}: ${esc(stato(m[k]).txt)}</span>` : `<span class="pill neutral">${t}: non inserita</span>`).join("")}</div>
       </button></div>`;
@@ -738,6 +891,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
         <div><span>Telaio</span><b>${esc(m.telaio || "–")}</b></div>
         <div><span>Chiave scorta</span><b${m.chiaveScorta === "No" ? ' style="color:var(--bad)"' : ""}>${esc(m.chiaveScorta || "Non so")}</b></div>
         <div><span>Chiave master</span><b${m.chiaveMaster === "No" ? ' style="color:var(--bad)"' : ""}>${esc(m.chiaveMaster || "Non so")}</b></div>
+        <div><span>Ultimo tagliando</span><b>${m.ultimoTagliando ? esc(fmtD(m.ultimoTagliando)) : "–"}</b></div>
         <div><span>Km attuali</span><b class="num">${m.km != null ? fmtN(m.km) : "–"}</b></div>
         <div><span>Spesa totale</span><b class="num">${fmtE(tot)}</b></div>
       </div>
@@ -745,6 +899,14 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       ${m.note ? `<div style="color:var(--muted);white-space:pre-wrap">${esc(m.note)}</div>` : ""}
     </div>
 
+
+    ${(m.problemi || []).length ? `<div class="section"><div class="section-h"><h3>Problemi aperti</h3></div><div class="list">${m.problemi.map(p => `<div class="row row-doc"><div><b style="color:var(--bad)">${esc(p.voce)}</b>${p.nota ? " · " + esc(p.nota) : ""}<div class="meta">Segnalato il ${esc(fmtD(p.data))}${p.chi ? " da " + esc(p.chi) : ""}</div></div><div class="acts">${W() ? `<button class="btn sm" data-act="risolvi" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Risolvi</button><button class="btn sm ghost" data-act="chiudiProb" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Chiudi</button>` : ""}</div></div>`).join("")}</div></div>` : ""}
+
+    <div class="section">
+      <div class="section-h"><h3>Check mensili</h3>${CHECK_SEDI.includes(m.sede) && W() ? `<button class="btn sm" data-act="ckMoto" data-id="${esc(m.id)}">Fai il check</button>` : ""}</div>
+      <div class="list">${(() => { const cs = S.controlli.filter(c => c.motoId === m.id).sort((a, b) => (b.data || "").localeCompare(a.data || "") || (b.creato || "").localeCompare(a.creato || ""));
+        return cs.length ? cs.slice(0, 12).map(c => `<div class="row row-doc"><div><b>${esc(fmtD(c.data))}</b>${c.km != null ? " · " + fmtN(c.km) + " km" : ""}<div class="meta">${(c.problemi || []).length ? `<span style="color:var(--bad)">Problemi: ${c.problemi.map(esc).join(", ")}</span>` : "Tutto OK"}${c.chi ? " · " + esc(c.chi) : ""}</div></div><div></div></div>`).join("") : `<div class="empty">Nessun check registrato.</div>`; })()}</div>
+    </div>
 
     <div class="section">
       <div class="section-h"><h3>Sedi e spostamenti</h3>${W() && isAttiva(m) ? `<button class="btn sm" data-act="sposta" data-id="${esc(m.id)}">Sposta a…</button>` : ""}</div>
@@ -848,7 +1010,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   // ---------- render ----------
   function render() {
     document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.v === view));
-    const nBad = urgentSc().length;
+    const nBad = urgentSc().length + problemiAperti().length;
+    const bck = $("#badgeck"); if (bck) { const n = checkDaFare(); bck.hidden = !n; bck.textContent = n; }
     const b = $("#badge"); b.hidden = !nBad; b.textContent = nBad;
     const ready = COLS.every(c => loaded.has(c));
     const nav = $("#tabs"); nav.hidden = !(session && membro); $("#logout").hidden = !session;
@@ -867,9 +1030,10 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     let body;
     if (!ready && !failed) body = `<div class="card empty-big"><p>Caricamento dei dati…</p></div>`;
     else if (view === "moto") { const m = motoId && getMoto(motoId); body = m ? vMotoDetail(m) : vMotoList(); }
+    else if (view === "check") body = vCheck();
     else if (view === "ricambi") body = vRicambi();
     else body = vReport();
-    const fid = document.activeElement && ["q", "mq"].includes(document.activeElement.id) ? document.activeElement.id : null;
+    const fid = document.activeElement && (["q", "mq", "ck_km", "ck_altre"].includes(document.activeElement.id) || /^ckn_/.test(document.activeElement.id)) ? document.activeElement.id : null;
     const caret = fid ? document.activeElement.selectionStart : null;
     $("#app").innerHTML = notice + body;
     if (fid && $("#" + fid)) { $("#" + fid).focus(); try { $("#" + fid).setSelectionRange(caret, caret); } catch (e) {} }
@@ -886,6 +1050,10 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       await del("moto", id); motoId = null; toast("Moto eliminata");
     }),
     addInt: (id) => formInt(id),
+    risolvi: (id, el) => { const p = (getMoto(id)?.problemi || []).find(x => x.id === el.dataset.pid); if (p) formInt(id, null, p); },
+    chiudiProb: (id, el) => openConfirm("Chiudere questo problema senza registrare un intervento?", "Chiudi problema", async () => { await chiudiProblema(id, el.dataset.pid); toast("Problema chiuso"); }),
+    ckMoto: (id) => { const m = getMoto(id); if (m && CHECK_SEDI.includes(m.sede)) ckSede = m.sede; nuovoDraft(id); if (view !== "check") location.hash = "#check"; else render(); window.scrollTo(0, 0); },
+    ckTuttoOk: () => { if (!draft) return; VOCI_CHECK.forEach(([k]) => { draft.voci[k] = "si"; }); render(); },
     editInt: (id) => { const i = S.interventi.find(x => x.id === id); formInt(i.motoId, i); },
     delInt: (id) => {
       const it = S.interventi.find(x => x.id === id); const used = (it?.ricambi || []).filter(x => getRc(x.id));
@@ -982,7 +1150,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   function route() {
     const h = location.hash.replace("#", "");
     if (h.startsWith("invito-")) { view = "moto"; render(); return; }
-    view = ["moto", "ricambi", "report"].includes(h) ? h : "moto";
+    view = ["moto", "check", "ricambi", "report"].includes(h) ? h : "moto";
     if (view !== "moto") motoId = null;
     render();
   }
