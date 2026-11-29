@@ -143,34 +143,40 @@ input[type=search] { padding-left: 14px; }
 .rp-add { display: flex; gap: 8px; flex-wrap: wrap; }
 .rp-add select { flex: 1 1 180px; min-width: 0; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--fill); }
 .rp-add input { width: 70px; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--fill); }
-.sheet { background: var(--surface); border-radius: 16px; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
-.sheet-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; align-items: center; }
-.sheet-brand { font-weight: 800; font-size: 26px; letter-spacing: -.01em; text-transform: uppercase; line-height: 1; }
-.sheet-brand small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: none; margin-top: 6px; letter-spacing: 0; }
-.sheet table { width: 100%; border-collapse: collapse; }
-.sheet th, .sheet td { border: 1.5px solid var(--ink); padding: 6px 8px; font-size: 14px; }
-.sheet-info th { text-transform: uppercase; font-weight: 700; font-size: 12.5px; color: var(--ink); white-space: nowrap; width: 1%; }
-.sheet-info td { padding: 0; }
-.sheet-info input, .sheet-info select { width: 100%; border: 0; background: transparent; padding: 8px; font-size: 15px; color: var(--ink); min-width: 0; }
-.sheet-info td.ro { padding: 8px; font-weight: 600; }
-.sheet-tab thead th { text-transform: uppercase; font-weight: 700; text-align: center; font-size: 13px; }
-.sheet-tab thead th:first-child { text-align: left; }
-.sheet-tab td.v { text-transform: uppercase; font-weight: 700; font-size: 14.5px; }
-.sheet-tab td.v small { text-transform: uppercase; font-weight: 600; font-size: 10.5px; color: var(--muted); }
-.sheet-tab td.b { width: 56px; text-align: center; padding: 4px; }
-.ckb { width: 44px; height: 40px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--fill); font-size: 20px; font-weight: 700; color: transparent; cursor: pointer; }
-.ckb.si.on { background: #34c759; border-color: #34c759; color: #fff; }
-.ckb.no.on { background: #ff3b30; border-color: #ff3b30; color: #fff; }
-.ck-nota { width: 100%; margin-top: 6px; padding: 7px 9px; border: 0; border-radius: 8px; background: var(--bad-soft); color: var(--ink); font-size: 14px; text-transform: none; font-weight: 400; }
-.sheet-nb { text-transform: uppercase; font-weight: 700; text-align: center; font-size: 13.5px; margin: 0; }
-.sheet-nb span { display: block; text-transform: none; font-weight: 600; color: var(--accent); margin-top: 4px; }
-.sheet-altre { border: 1.5px solid var(--ink); }
-.sheet-altre div { text-transform: uppercase; font-weight: 700; text-align: center; padding: 6px; border-bottom: 1.5px solid var(--ink); font-size: 14px; }
-.sheet-altre textarea { width: 100%; min-height: 90px; border: 0; background: transparent; padding: 10px; resize: vertical; color: var(--ink); font-size: 15px; }
-.ck-moto-chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.ck-chip { display: inline-flex; flex-direction: column; gap: 1px; align-items: flex-start; border: 0; border-radius: 12px; padding: 8px 12px; background: var(--surface); cursor: pointer; text-align: left; }
-.ck-chip b { font-size: 14px; } .ck-chip small { font-size: 12px; color: var(--muted); }
-.ck-chip.done small { color: var(--ok); } .ck-chip.prob small { color: var(--bad); }
+.ck-wrap { display: flex; flex-direction: column; gap: 22px; }
+.ck-group { display: flex; flex-direction: column; gap: 6px; }
+.ck-group > .gh { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 16px; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .02em; }
+.ck-group > .gh .btn { text-transform: none; letter-spacing: 0; }
+.ck-group > .gf { padding: 0 16px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.ck-list { background: var(--surface); border-radius: 14px; overflow: hidden; }
+.ck-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; position: relative; }
+.ck-row + .ck-row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--line); }
+.ck-row .l { flex: 1; min-width: 0; }
+.ck-row .l b { font-weight: 500; font-size: 16px; display: block; }
+.ck-row .l small { color: var(--muted); font-size: 13px; display: block; margin-top: 1px; }
+.ck-row .r { color: var(--muted); font-size: 16px; text-align: right; }
+.ck-row input, .ck-row select { border: 0; background: transparent; color: var(--muted); font-size: 16px; text-align: right; min-width: 0; max-width: 60%; padding: 6px 0; outline: none; }
+.ck-row input:focus, .ck-row select:focus { color: var(--ink); }
+.ck-row select { text-align-last: right; appearance: none; -webkit-appearance: none; color: var(--accent); }
+.ck-row.voce { flex-wrap: wrap; }
+.seg { display: inline-flex; background: var(--fill); border-radius: 9px; padding: 2px; flex-shrink: 0; }
+.seg button { border: 0; background: transparent; padding: 6px 16px; border-radius: 7px; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; min-width: 52px; }
+.seg button.on.si { background: #34c759; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.seg button.on.no { background: #ff3b30; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.ck-nota { flex-basis: 100%; padding: 9px 12px; border: 0; border-radius: 10px; background: var(--bad-soft); color: var(--ink); font-size: 15px; outline: none; }
+.ck-nota::placeholder { color: var(--bad); opacity: .7; }
+.ck-list textarea { width: 100%; min-height: 96px; border: 0; background: transparent; padding: 12px 16px; resize: vertical; color: var(--ink); font-size: 16px; outline: none; display: block; }
+.ck-prog { height: 6px; background: var(--fill); border-radius: 3px; overflow: hidden; }
+.ck-prog i { display: block; height: 100%; background: #34c759; border-radius: 3px; }
+.ck-moto-chips { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; }
+.ck-moto-chips::-webkit-scrollbar { display: none; }
+.ck-chip { flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; border: 0; border-radius: 14px; padding: 10px 14px; background: var(--surface); cursor: pointer; text-align: left; min-width: 132px; }
+.ck-chip .n { font-size: 12px; font-weight: 600; color: var(--accent); }
+.ck-chip b { font-size: 15px; font-weight: 600; }
+.ck-chip small { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.ck-chip small::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.ck-chip.done small { color: var(--ok); } .ck-chip.done small::before { background: #34c759; }
+.ck-chip.prob small { color: var(--bad); } .ck-chip.prob small::before { background: #ff3b30; }
 .ck-chip.sel { box-shadow: 0 0 0 2px var(--accent); }
 .chk { display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: var(--fill); border-radius: 10px; cursor: pointer; }
 .chk input { width: 20px; height: 20px; accent-color: var(--accent); }
@@ -282,9 +288,6 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   .brow { grid-template-columns: 1fr 90px; }
   .brow .track { grid-column: 1 / -1; grid-row: 2; }
   body.modal-open header.top, body.modal-open main, body.modal-open nav.tabs { display: none !important; }
-  .sheet-head { grid-template-columns: 1fr; gap: 10px; }
-  .sheet-brand { font-size: 22px; }
-  .sheet { padding: 14px 12px; }
   .overlay { position: static; display: block; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; padding: calc(10px + env(safe-area-inset-top)) 8px calc(24px + env(safe-area-inset-bottom)); overflow: visible; min-height: 100vh; animation: none; }
   .modal { max-width: none; margin: 0 auto; border-radius: 18px; box-shadow: none; animation: none; }
 }
@@ -678,33 +681,43 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const fatti = motos.filter(x => checkDelMese(x.id)).length;
     const gia = checkDelMese(m.id);
     const chips = motos.map(x => { const c = checkDelMese(x.id), np = (x.problemi || []).length;
-      return `<button class="ck-chip${c ? " done" : ""}${np ? " prob" : ""}${x.id === m.id ? " sel" : ""}" data-act="ckMoto" data-id="${esc(x.id)}"><b>N. ${esc(x.numero ?? "–")} · ${esc(x.modello || "")}</b><small>${np ? np + (np === 1 ? " problema aperto" : " problemi aperti") : c ? "Fatto il " + esc(fmtD(c.data)) : "Da fare"}</small></button>`; }).join("");
-    const opt = motos.map(x => `<option value="${esc(x.id)}"${x.id === m.id ? " selected" : ""}>N. ${esc(x.numero ?? "–")} · ${esc(motoName(x))}${checkDelMese(x.id) ? " ✓" : ""}</option>`).join("");
+      return `<button class="ck-chip${c ? " done" : ""}${np ? " prob" : ""}${x.id === m.id ? " sel" : ""}" data-act="ckMoto" data-id="${esc(x.id)}"><span class="n">N. ${esc(x.numero ?? "–")}</span><b>${esc(x.modello || motoName(x))}</b><small>${np ? np + (np === 1 ? " problema" : " problemi") : c ? "Fatto il " + esc(fmtD(c.data).replace(/ \d{4}$/, "")) : "Da fare"}</small></button>`; }).join("");
+    const opt = motos.map(x => `<option value="${esc(x.id)}"${x.id === m.id ? " selected" : ""}>N. ${esc(x.numero ?? "–")} · ${esc(x.modello || motoName(x))}</option>`).join("");
     const rows = VOCI_CHECK.map(([k, l, q]) => { const v = draft.voci[k];
-      return `<tr><td class="v">${esc(l)} <small>(${esc(q)})</small>${v === "no" ? `<input class="ck-nota" id="ckn_${k}" data-nota="${k}" placeholder="Cosa non va?" value="${esc(draft.note[k] || "")}">` : ""}</td>
-        <td class="b"><button type="button" class="ckb si${v === "si" ? " on" : ""}" data-ck="${k}" data-val="si" aria-label="${esc(l)}: sì" aria-pressed="${v === "si"}">✓</button></td>
-        <td class="b"><button type="button" class="ckb no${v === "no" ? " on" : ""}" data-ck="${k}" data-val="no" aria-label="${esc(l)}: no" aria-pressed="${v === "no"}">✕</button></td></tr>`; }).join("");
-    return `<div class="bar"><h2>Check ${esc(nomeMese(meseCorr()))}</h2><span class="pill ${fatti === motos.length ? "ok" : "warn"}">${fatti} di ${motos.length} fatte</span></div>
+      return `<div class="ck-row voce"><div class="l"><b>${esc(l)}</b><small>${esc(q.charAt(0).toUpperCase() + q.slice(1))}</small></div>
+        <div class="seg" role="group" aria-label="${esc(l)}"><button type="button" class="ckb si${v === "si" ? " on" : ""}" data-ck="${k}" data-val="si" aria-pressed="${v === "si"}">Sì</button><button type="button" class="ckb no${v === "no" ? " on" : ""}" data-ck="${k}" data-val="no" aria-pressed="${v === "no"}">No</button></div>
+        ${v === "no" ? `<input class="ck-nota" id="ckn_${k}" data-nota="${k}" placeholder="Cosa non va?" value="${esc(draft.note[k] || "")}">` : ""}</div>`; }).join("");
+    const risposte = VOCI_CHECK.filter(([k]) => draft.voci[k]).length;
+    return `<div class="ck-wrap">
+    <div class="ck-group">
+      <div class="bar" style="padding:0 2px"><h2>Check di ${esc(nomeMese(meseCorr()).split(" ")[0])}</h2><span class="pill ${fatti === motos.length ? "ok" : "neutral"}">${fatti} di ${motos.length} fatte</span></div>
+      <div class="ck-prog"><i style="width:${Math.round(fatti / motos.length * 100)}%"></i></div>
+    </div>
     <div class="ck-moto-chips">${chips}</div>
-    <form class="sheet" id="ckform" novalidate>
-      <div class="sheet-head">
-        <div class="sheet-brand">Check mensile<small>${esc(nomeMese(meseCorr()))}</small></div>
-        <table class="sheet-info">
-          <tr><th>Punto vendita</th><td class="ro">${esc(ckSede)}</td></tr>
-          <tr><th>Numero moto</th><td><select id="ck_moto" aria-label="Numero moto">${opt}</select></td></tr>
-          <tr><th>Kilometri</th><td><input id="ck_km" type="number" inputmode="numeric" min="0" value="${esc(draft.km)}" aria-label="Kilometri"></td></tr>
-          <tr><th>Targa</th><td class="ro">${esc(m.targa || "–")}</td></tr>
-          <tr><th>Ultimo tagliando</th><td><input id="ck_tag" type="date" value="${esc(draft.tagliando)}" aria-label="Ultimo tagliando"></td></tr>
-        </table>
+    <form class="ck-wrap" id="ckform" novalidate>
+      <div class="ck-group">
+        <div class="gh"><span>Moto</span></div>
+        <div class="ck-list">
+          <div class="ck-row"><div class="l"><b>Punto vendita</b></div><div class="r">${esc(ckSede)}</div></div>
+          <div class="ck-row"><div class="l"><b>Numero moto</b></div><select id="ck_moto" aria-label="Numero moto">${opt}</select></div>
+          <div class="ck-row"><div class="l"><b>Targa</b></div><div class="r">${esc(m.targa || "–")}</div></div>
+          <div class="ck-row"><div class="l"><b>Kilometri</b></div><input id="ck_km" type="number" inputmode="numeric" min="0" placeholder="${m.km != null ? fmtN(m.km) : "Inserisci"}" value="${esc(draft.km)}" aria-label="Kilometri"></div>
+          <div class="ck-row"><div class="l"><b>Ultimo tagliando</b></div><input id="ck_tag" type="date" value="${esc(draft.tagliando)}" aria-label="Ultimo tagliando"></div>
+        </div>
+        ${gia ? `<div class="gf">Già controllata il ${esc(fmtD(gia.data))}${gia.chi ? " da " + esc(gia.chi) : ""}: puoi fare un altro check se serve.</div>` : ""}
       </div>
-      ${gia ? `<div class="note offline">Questa moto è già stata controllata il ${esc(fmtD(gia.data))}${gia.chi ? " da " + esc(gia.chi) : ""}. Puoi fare un altro check se serve.</div>` : ""}
-      <button type="button" class="btn" data-act="ckTuttoOk" style="align-self:flex-start">Tutto OK: segna tutti Sì</button>
-      <table class="sheet-tab"><thead><tr><th>Controllo problemi</th><th>Sì</th><th>No</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="sheet-nb">N.B. → Per gli specchietti il 125 ne deve avere 2, il 50 solo quello di sinistra<span>Questa moto: ${is50(m) ? "50cc → solo lo specchietto sinistro" : "oltre 50cc → due specchietti"}</span></p>
-      <div class="sheet-altre"><div>Altre problematiche</div><textarea id="ck_altre" placeholder="Scrivi qui altri problemi o note">${esc(draft.altre)}</textarea></div>
+      <div class="ck-group">
+        <div class="gh"><span>Controllo problemi · ${risposte}/${VOCI_CHECK.length}</span><button type="button" class="btn sm" data-act="ckTuttoOk">Tutto OK</button></div>
+        <div class="ck-list">${rows}</div>
+        <div class="gf">Specchietti: il 125 ne deve avere 2, il 50 solo quello di sinistra. <b style="color:var(--accent);font-weight:600">${is50(m) ? "Questa è una 50cc: solo il sinistro." : "Questa moto ne deve avere 2."}</b></div>
+      </div>
+      <div class="ck-group">
+        <div class="gh"><span>Altre problematiche</span></div>
+        <div class="ck-list"><textarea id="ck_altre" placeholder="Scrivi qui altri problemi o note">${esc(draft.altre)}</textarea></div>
+      </div>
       <div class="err" id="ckerr"></div>
-      <button type="submit" class="btn pri" id="cksave" style="justify-content:center;padding:13px">Salva check</button>
-    </form>`;
+      <button type="submit" class="btn pri" id="cksave" style="justify-content:center;padding:14px;font-size:17px">Salva check</button>
+    </form></div>`;
   }
   document.addEventListener("input", (e) => {
     if (!draft || !e.target.closest("#ckform")) return;
