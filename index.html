@@ -118,6 +118,26 @@ input[type=search] { padding-left: 14px; }
 .field input:focus, .field select:focus, .field textarea:focus, input[type=search]:focus { box-shadow: 0 0 0 3px var(--accent-soft); }
 
 .card { background: var(--surface); border: 0; border-radius: 14px; }
+.off-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.off-card { padding: 18px; display: flex; flex-direction: column; gap: 8px; text-align: left; border: 0; background: var(--surface); border-radius: 16px; cursor: pointer; font: inherit; color: inherit; box-shadow: 0 1px 2px rgba(0,0,0,.04); border-left: 5px solid transparent; min-height: 132px; }
+.off-card:active { transform: scale(.99); }
+.off-card.p-alta { border-left-color: var(--bad); } .off-card.p-normale { border-left-color: var(--accent); } .off-card.p-bassa { border-left-color: var(--fill); }
+.off-card h3 { margin: 0; font-size: 19px; } .off-card .sub { color: var(--muted); font-size: 14px; }
+.off-card .probs { font-size: 15px; color: var(--ink); line-height: 1.35; }
+.off-cols { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; }
+@media (min-width: 900px) { .off-cols { grid-template-columns: 1fr 1fr; } }
+.off-stati { display: flex; flex-wrap: wrap; gap: 8px; }
+.off-stati button { flex: 1 1 140px; border: 0; border-radius: 12px; padding: 14px 10px; font: inherit; font-size: 16px; font-weight: 600; background: var(--surface); color: var(--muted); cursor: pointer; }
+.off-stati button.on { background: var(--accent); color: var(--accent-ink); }
+.off-stati button.on.pronta { background: #34c759; color: #fff; } .off-stati button.on.attesa_pezzi { background: #ff9500; color: #fff; }
+.off-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 12px 16px; }
+.off-row + .off-row { border-top: .5px solid var(--sep, rgba(60,60,67,.18)); }
+.off-row .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.qbtn { width: 38px; height: 38px; border-radius: 10px; border: 0; background: var(--fill); color: var(--ink); font-size: 20px; font-weight: 600; cursor: pointer; }
+.off-field { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; }
+.off-field label { font-size: 13px; color: var(--muted); font-weight: 500; }
+.off-field input, .off-field textarea, .off-field select { font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 10px; border: 0; background: var(--fill); color: var(--ink); }
+.off-field textarea { min-height: 90px; resize: vertical; }
 .grid-moto { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
 .moto-card { padding: 18px; display: flex; flex-direction: column; gap: 12px; cursor: pointer; text-align: left; border: 0; background: var(--surface); border-radius: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); transition: transform .15s, box-shadow .15s; }
 .moto-card:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,0,0,.08); }
@@ -303,6 +323,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     <nav class="tabs" id="tabs">
       <a href="#moto" data-v="moto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 10h6l3.5 6.5M15 10l-2-4h3M9 10l2.5 6.5H15"/></svg><span>Moto</span><span class="badge" id="badge" hidden></span></a>
       <a href="#check" data-v="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3.5h6v1M9 11l1.8 1.8L14.5 9M9 16.5h6"/></svg><span>Check</span><span class="badge" id="badgeck" hidden></span></a>
+      <a href="#officina" data-v="officina" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span>Officina</span><span class="badge" id="badgeoff" hidden></span></a>
       <a href="#ricambi" data-v="ricambi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8"/></svg><span>Ricambi</span></a>
       <a href="#report" data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8"/></svg><span>Report</span></a>
     </nav>
@@ -314,11 +335,12 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
 <script>
 (() => {
   // ---------- state ----------
-  const COLS = ["moto", "interventi", "documenti", "ricambi", "spostamenti", "controlli"];
-  const S = { moto: [], interventi: [], documenti: [], ricambi: [], spostamenti: [], controlli: [] };
+  const COLS = ["moto", "interventi", "documenti", "ricambi", "spostamenti", "controlli", "officina"];
+  const S = { moto: [], interventi: [], documenti: [], ricambi: [], spostamenti: [], controlli: [], officina: [] };
   const loaded = new Set();
   let ruolo = null, miaSede = null;
   const isAdmin = () => ruolo === "admin";
+  const isMecc = () => ruolo === "meccanico";
   let sb = null, session = null, membro = null, canWrite = true, offline = false, failed = false, setup = false;
   let recovery = /type=recovery/.test(location.hash + location.search);
   const inviteCode = (location.hash.match(/^#invito-([a-f0-9]{8,64})$/) || [])[1] || null;
@@ -473,6 +495,15 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     render();
   }
   async function fetchTable(c) {
+    // meccanico: una sola funzione gli dà i lavori dell'officina, le loro moto e il magazzino senza prezzi
+    if (isMecc()) {
+      if (c === "officina") {
+        const { data, error } = await sb.rpc("officina_dati"); if (error) throw error;
+        for (const k of ["officina", "moto", "ricambi"]) { S[k] = (data[k] || []).map(r => ({ id: r.id, ...(r.data || {}) })); loaded.add(k); }
+      }
+      loaded.add(c); return;
+    }
+    if (c === "officina" && !isAdmin()) { S.officina = []; loaded.add(c); return; }
     // i gestori leggono moto e check da una funzione che toglie i problemi (li vedono solo admin e meccanico)
     const gest = !isAdmin() && (c === "moto" || c === "controlli");
     const { data, error } = gest ? await sb.rpc("gestore_dati", { p_tab: c }) : await sb.from(c).select("id,data").order("created_at");
@@ -678,7 +709,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   const nomeMese = (ym) => { const [y, m] = ym.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" }); };
   const is50 = (m) => !!m && (m.bolloEsente || /^X[A-Z0-9]{5}$/i.test(m.targa || "") || /\b50\b|50cc/i.test(m.modello || ""));
   const problemiAperti = () => S.moto.filter(isAttiva).flatMap(m => (m.problemi || []).map(p => ({ ...p, moto: m })));
-  const motoCheck = (sede) => S.moto.filter(m => isAttiva(m) && (m.sede || "") === sede).sort(byNum);
+  const motoCheck = (sede) => S.moto.filter(m => isAttiva(m) && (m.sede || "") === sede && !m.officinaId).sort(byNum);
+  const motoInOfficina = (sede) => S.moto.filter(m => isAttiva(m) && (m.sede || "") === sede && m.officinaId).sort(byNum);
   const checkDelMese = (motoId, ym = meseCorr()) => S.controlli.filter(c => c.motoId === motoId && (c.data || "").startsWith(ym)).sort((a, b) => (b.creato || "").localeCompare(a.creato || ""))[0];
   const checkDaFare = () => sediCheck().reduce((a, s) => a + motoCheck(s).filter(m => !checkDelMese(m.id)).length, 0);
   let ckSede = CHECK_SEDI[0], draft = null;
@@ -691,7 +723,9 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     else if (!CHECK_SEDI.includes(ckSede)) ckSede = CHECK_SEDI[0];
     const motos = motoCheck(ckSede);
     const sediBar = isAdmin() ? `<div class="seg" role="group" aria-label="Punto vendita" style="align-self:flex-start;flex-wrap:wrap">${CHECK_SEDI.map(s => { const n = motoCheck(s).filter(x => !checkDelMese(x.id)).length; return `<button type="button" class="${s === ckSede ? "on si" : ""}" data-act="ckSede" data-id="${s}" style="${s === ckSede ? "background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)" : ""}">${s}${n ? ` <span style="color:var(--bad)">·${n}</span>` : ""}</button>`; }).join("")}</div>` : "";
-    if (!motos.length) return sediBar + `<div class="card empty-big"><h2>Nessuna moto a ${esc(ckSede)}</h2><p>Per usare il check, le moto devono avere la sede ${esc(ckSede)}.</p></div>`;
+    const inOff = motoInOfficina(ckSede);
+    const offNote = inOff.length ? `<div class="note" style="margin-top:12px">In officina, non da controllare questo mese: ${inOff.map(x => "N. " + esc(x.numero ?? "–") + " " + esc(x.modello || motoName(x))).join(", ")}</div>` : "";
+    if (!motos.length) return sediBar + offNote + `<div class="card empty-big"><h2>Nessuna moto a ${esc(ckSede)}</h2><p>Per usare il check, le moto devono avere la sede ${esc(ckSede)}.</p></div>`;
     if (!draft || !motos.some(m => m.id === draft.motoId)) nuovoDraft((motos.find(m => !checkDelMese(m.id)) || motos[0]).id);
     const m = getMoto(draft.motoId);
     const fatti = motos.filter(x => checkDelMese(x.id)).length;
@@ -704,7 +738,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
         <div class="seg" role="group" aria-label="${esc(l)}"><button type="button" class="ckb si${v === "si" ? " on" : ""}" data-ck="${k}" data-val="si" aria-pressed="${v === "si"}">Sì</button><button type="button" class="ckb no${v === "no" ? " on" : ""}" data-ck="${k}" data-val="no" aria-pressed="${v === "no"}">No</button></div>
         ${v === "no" ? `<input class="ck-nota" id="ckn_${k}" data-nota="${k}" placeholder="Cosa non va?" value="${esc(draft.note[k] || "")}">` : ""}</div>`; }).join("");
     const risposte = VOCI_CHECK.filter(([k]) => draft.voci[k]).length;
-    return sediBar + `<div class="ck-wrap" style="margin-top:${sediBar ? "14px" : "0"}">
+    return sediBar + offNote + `<div class="ck-wrap" style="margin-top:${sediBar ? "14px" : "0"}">
     <div class="ck-group">
       <div class="bar" style="padding:0 2px"><h2>Check di ${esc(nomeMese(meseCorr()).split(" ")[0])} · ${esc(ckSede)}</h2><span class="pill ${fatti === motos.length ? "ok" : "neutral"}">${fatti} di ${motos.length} fatte</span></div>
       <div class="ck-prog"><i style="width:${Math.round(fatti / motos.length * 100)}%"></i></div>
@@ -897,8 +931,10 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const pa = problemiAperti();
     const probBox = pa.length ? `<div class="section"><div class="section-h"><h3>Da sistemare</h3></div><div class="list">${pa.map(p => `<div class="row" style="grid-template-columns:1fr auto">
       <div data-act="openMoto" data-id="${esc(p.moto.id)}" style="cursor:pointer"><b style="color:var(--bad)">${esc(p.voce)}</b> · ${numTag(p.moto).replace('class="nr"', 'class="nr" style="margin:0 4px 0 0"')}${esc(motoName(p.moto))}${p.moto.sede ? ` <span class="tag">${esc(p.moto.sede)}</span>` : ""}<div class="meta">${p.nota ? esc(p.nota) + " · " : ""}segnalato il ${esc(fmtD(p.data))}${p.chi ? " da " + esc(p.chi) : ""}</div></div>
-      <div class="acts">${W() ? `<button class="btn sm" data-act="risolvi" data-id="${esc(p.moto.id)}" data-pid="${esc(p.id)}">Risolvi</button>` : ""}</div></div>`).join("")}</div></div>` : "";
-    return probBox + alertBox + `<div class="bar"><h2>${isAdmin() ? "Le tue moto" : "Moto di " + esc(miaSede || "")} <span class="num" style="color:var(--muted);font-weight:600">${moto.length}${moto.length !== S.moto.length ? " di " + S.moto.length : ""}</span></h2><div style="display:flex;gap:8px;flex-wrap:wrap">${allSc().length && isAdmin() ? `<button class="btn" data-act="calendario">Calendario</button>` : ""}${addBtn("addMoto", "Aggiungi moto")}</div></div>
+      <div class="acts">${W() ? (p.moto.officinaId ? `<button class="btn sm ghost" data-act="openOffMoto" data-id="${esc(p.moto.id)}">In officina</button>` : `<button class="btn sm" data-act="mandaOff" data-id="${esc(p.moto.id)}" data-pid="${esc(p.id)}">Officina</button><button class="btn sm ghost" data-act="risolvi" data-id="${esc(p.moto.id)}" data-pid="${esc(p.id)}">Risolvi</button>`) : ""}</div></div>`).join("")}</div></div>` : "";
+    const pronte = isAdmin() ? offAperti().filter(j => j.stato === "pronta") : [];
+    const offBox = pronte.length ? `<div class="section"><div class="section-h"><h3>Officina</h3></div><div class="list">${pronte.map(j => { const mm = getMoto(j.motoId) || {}; return `<div class="row" style="grid-template-columns:1fr auto"><div data-act="openOff" data-id="${esc(j.id)}" style="cursor:pointer"><b style="color:var(--ok)">Pronta</b> · ${numTag(mm).replace('class="nr"', 'class="nr" style="margin:0 4px 0 0"')}${esc(motoName(mm))}${mm.sede ? ` <span class="tag">${esc(mm.sede)}</span>` : ""}<div class="meta">Il meccanico l'ha finita${j.pronta?.data ? " il " + esc(fmtDT(j.pronta.data)) : ""}: conferma per rimetterla disponibile</div></div><div class="acts"><button class="btn sm pri" data-act="openOff" data-id="${esc(j.id)}">Controlla</button></div></div>`; }).join("")}</div></div>` : "";
+    return offBox + probBox + alertBox + `<div class="bar"><h2>${isAdmin() ? "Le tue moto" : "Moto di " + esc(miaSede || "")} <span class="num" style="color:var(--muted);font-weight:600">${moto.length}${moto.length !== S.moto.length ? " di " + S.moto.length : ""}</span></h2><div style="display:flex;gap:8px;flex-wrap:wrap">${allSc().length && isAdmin() ? `<button class="btn" data-act="calendario">Calendario</button>` : ""}${addBtn("addMoto", "Aggiungi moto")}</div></div>
     <div class="filters">
       <input type="search" id="mq" placeholder="Cerca per targa, numero o modello" value="${esc(mq)}" aria-label="Cerca moto">
       <select id="fsede" aria-label="Filtra per sede"><option value="tutte">Tutte le sedi</option>${sedi.map(s => `<option${s === fSede ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>
@@ -909,7 +945,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     <div class="grid-moto">${moto.map(m => {
       const canMove = W() && isAttiva(m);
       return `<div class="swipe card-swipe">${canMove ? `<div class="swipe-right-bg">Sposta</div><div class="swipe-acts"><button class="sa-renew" data-act="sposta" data-id="${esc(m.id)}">Sposta</button></div>` : ""}<button class="moto-card${isAttiva(m) ? "" : " inactive"}" data-act="openMoto" data-id="${esc(m.id)}"${canMove ? ` data-swipe="1" data-full="sposta" data-open="-104"` : ""}>
-        <div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${numTag(m).replace('class="nr"', 'class="nr" style="margin:0"')}${m.sede || canMove ? (canMove ? `<span class="tag sede-tag" data-act="sposta" data-id="${esc(m.id)}" title="Sposta in un altro punto vendita">${esc(m.sede || "Sede?")} ⇄</span>` : `<span class="tag">${esc(m.sede)}</span>`) : ""}${m.stato && m.stato !== "Attiva" ? `<span class="tag${isAttiva(m) ? "" : " off"}">${esc(m.stato)}</span>` : ""}${(m.problemi || []).length ? `<span class="tag off">${m.problemi.length} ${m.problemi.length === 1 ? "problema" : "problemi"}</span>` : ""}${m.chiaveScorta === "No" ? `<span class="tag off">No scorta</span>` : ""}${m.chiaveMaster === "No" ? `<span class="tag off">No master</span>` : ""}</div><h3 style="margin-top:6px">${esc(motoName(m))}</h3><div class="sub">${[m.anno, m.targa].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</div></div>
+        <div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${numTag(m).replace('class="nr"', 'class="nr" style="margin:0"')}${m.sede || canMove ? (canMove ? `<span class="tag sede-tag" data-act="sposta" data-id="${esc(m.id)}" title="Sposta in un altro punto vendita">${esc(m.sede || "Sede?")} ⇄</span>` : `<span class="tag">${esc(m.sede)}</span>`) : ""}${m.stato && m.stato !== "Attiva" ? `<span class="tag${isAttiva(m) ? "" : " off"}">${esc(m.stato)}</span>` : ""}${(m.problemi || []).length ? `<span class="tag off">${m.problemi.length} ${m.problemi.length === 1 ? "problema" : "problemi"}</span>` : ""}${m.officinaId ? `<span class="tag" style="background:var(--accent-soft);color:var(--accent)">In officina</span>` : ""}${m.chiaveScorta === "No" ? `<span class="tag off">No scorta</span>` : ""}${m.chiaveMaster === "No" ? `<span class="tag off">No master</span>` : ""}</div><h3 style="margin-top:6px">${esc(motoName(m))}</h3><div class="sub">${[m.anno, m.targa].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</div></div>
         <div class="kv"><div><span>Km</span><b class="num">${m.km != null ? fmtN(m.km) : "–"}</b></div>${isAdmin() ? `<div><span>Spesa totale</span><b class="num">${fmtE(spesa(m.id))}</b></div>` : ""}</div>
         <div class="scrow">${!isAttiva(m) ? `<span class="pill neutral">${esc(m.stato)}: scadenze non monitorate</span>` : scadOf(m).map(([k, t]) => m[k] ? `<span class="pill ${stato(m[k]).lvl}">${t}: ${esc(stato(m[k]).txt)}</span>` : `<span class="pill neutral">${t}: non inserita</span>`).join("")}</div>
       </button></div>`;
@@ -927,10 +963,10 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
         <div><span>Km</span><b class="num">${m.km != null ? fmtN(m.km) : "–"}</b></div>
         <div><span>Ultimo tagliando</span><b>${m.ultimoTagliando ? esc(fmtD(m.ultimoTagliando)) : "–"}</b></div>
       </div>
-      <div class="scrow">${scadOf(m).map(([k, t]) => m[k] ? `<span class="pill ${stato(m[k]).lvl}">${t}: ${esc(stato(m[k]).txt)}</span>` : "").join("")}</div>
+      <div class="scrow">${m.officinaId ? `<span class="pill neutral" style="color:var(--accent)">In officina: non va controllata questo mese</span>` : ""}${scadOf(m).map(([k, t]) => m[k] ? `<span class="pill ${stato(m[k]).lvl}">${t}: ${esc(stato(m[k]).txt)}</span>` : "").join("")}</div>
     </div>
     <div class="section">
-      <div class="section-h"><h3>Check mensili</h3><button class="btn sm" data-act="ckMoto" data-id="${esc(m.id)}">Fai il check</button></div>
+      <div class="section-h"><h3>Check mensili</h3>${m.officinaId ? "" : `<button class="btn sm" data-act="ckMoto" data-id="${esc(m.id)}">Fai il check</button>`}</div>
       <div class="list">${cs.length ? cs.slice(0, 12).map(c => `<div class="row row-doc"><div><b>${esc(fmtD(c.data))}</b>${c.km != null ? " · " + fmtN(c.km) + " km" : ""}<div class="meta">Check fatto${c.chi ? " da " + esc(c.chi) : ""}</div></div><div></div></div>`).join("") : `<div class="empty">Nessun check registrato.</div>`}</div>
     </div>`;
   }
@@ -959,7 +995,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     </div>
 
 
-    ${(m.problemi || []).length ? `<div class="section"><div class="section-h"><h3>Problemi aperti</h3></div><div class="list">${m.problemi.map(p => `<div class="row row-doc"><div><b style="color:var(--bad)">${esc(p.voce)}</b>${p.nota ? " · " + esc(p.nota) : ""}<div class="meta">Segnalato il ${esc(fmtD(p.data))}${p.chi ? " da " + esc(p.chi) : ""}</div></div><div class="acts">${W() ? `<button class="btn sm" data-act="risolvi" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Risolvi</button><button class="btn sm ghost" data-act="chiudiProb" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Chiudi</button>` : ""}</div></div>`).join("")}</div></div>` : ""}
+    ${m.officinaId ? (() => { const j = S.officina.find(x => x.id === m.officinaId); return `<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>In officina${j ? " · " + esc(STATI_OFF[j.stato] || j.stato) : ""}</span><button class="btn sm" data-act="openOffMoto" data-id="${esc(m.id)}">Apri il lavoro</button></div>`; })() : ""}
+    ${(m.problemi || []).length || W() ? `<div class="section"><div class="section-h"><h3>Problemi aperti</h3>${W() ? `<button class="btn sm" data-act="mandaOff" data-id="${esc(m.id)}">${m.officinaId ? "Aggiungi al lavoro in officina" : "Manda in officina"}</button>` : ""}</div><div class="list">${(m.problemi || []).length ? "" : `<div class="empty">Nessun problema aperto.</div>`}${(m.problemi || []).map(p => `<div class="row row-doc"><div><b style="color:var(--bad)">${esc(p.voce)}</b>${p.nota ? " · " + esc(p.nota) : ""}<div class="meta">Segnalato il ${esc(fmtD(p.data))}${p.chi ? " da " + esc(p.chi) : ""}</div></div><div class="acts">${W() ? `<button class="btn sm" data-act="risolvi" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Risolvi</button><button class="btn sm ghost" data-act="chiudiProb" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Chiudi</button>` : ""}</div></div>`).join("")}</div></div>` : ""}
 
     <div class="section">
       <div class="section-h"><h3>Check mensili</h3>${CHECK_SEDI.includes(m.sede) ? `<button class="btn sm" data-act="ckMoto" data-id="${esc(m.id)}">Fai il check</button>` : ""}</div>
@@ -1066,6 +1103,206 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     </tbody></table></div></div>` : `<div class="section"><div class="empty">Nessun ricambio registrato.</div></div>`}`;
   }
 
+  // ---------- officina ----------
+  const STATI_OFF = { da_fare: "Da fare", in_lavorazione: "In lavorazione", attesa_pezzi: "In attesa pezzi", pronta: "Pronta", chiusa: "Chiusa", annullata: "Annullata" };
+  const PRIO = { alta: "Urgente", normale: "Normale", bassa: "Quando si può" };
+  const PRIO_N = { alta: 0, normale: 1, bassa: 2 };
+  let offId = null, storico = null, storicoLoad = false, costoOrario = null, offDraft = null;
+  const offAperti = () => S.officina.filter(j => !["chiusa", "annullata"].includes(j.stato));
+  const fmtDT = (s) => { if (!s) return ""; const d = new Date(s.length > 10 ? s : s + "T00:00:00"); return isNaN(d) ? s : d.toLocaleDateString("it-IT", { day: "numeric", month: "short" }) + (s.length > 10 ? " " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : ""); };
+  const daQuanto = (s) => { if (!s) return ""; const g = Math.floor((Date.now() - new Date(s).getTime()) / 864e5); return g <= 0 ? "oggi" : g === 1 ? "da ieri" : `da ${g} giorni`; };
+  function caricaExtraOfficina() {
+    if (storico === null && !storicoLoad && sb && navigator.onLine) {
+      storicoLoad = true;
+      sb.rpc("officina_storico").then(({ data }) => { storico = data || []; storicoLoad = false; if (view === "officina") render(); }, () => { storicoLoad = false; });
+    }
+    if (isAdmin() && costoOrario === null && sb && navigator.onLine) {
+      costoOrario = 0;
+      sb.from("impostazioni").select("valore").eq("chiave", "costo_orario").maybeSingle().then(({ data }) => { costoOrario = Number(data?.valore) || 0; if (view === "officina") render(); }, () => {});
+    }
+  }
+  async function ricaricaOfficina() {
+    const cs = isMecc() ? ["officina"] : ["officina", "moto", "ricambi", "interventi"];
+    await Promise.all(cs.map(c => fetchTable(c).catch(() => {}))); saveCache(); render();
+  }
+  async function offRpc(fn, args) {
+    if (!navigator.onLine || !sb) throw { userMsg: "Serve la connessione per aggiornare l'officina." };
+    const { data, error } = await sb.rpc(fn, args);
+    if (error) throw error;
+    await ricaricaOfficina();
+    return data;
+  }
+  function avvisaAdmin(title, body) {
+    if (!session || !navigator.onLine) return;
+    fetch(window.GARAGE_CONFIG.SUPABASE_URL + "/functions/v1/notifiche", { method: "POST", headers: { Authorization: "Bearer " + session.access_token, apikey: window.GARAGE_CONFIG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ alert: { title, body } }) }).catch(() => {});
+  }
+  // pezzi suggeriti: confronto il problema con lo storico delle riparazioni (stesse parole, stesso modello)
+  const STOP = new Set("della delle dello degli dalla dalle nella nelle sulla sono anche come dopo prima fatto fare fatta problema problemi sostituito sostituita sostituzione cambio cambiato officina risolto check moto quando sempre tutto tutti altre altro".split(" "));
+  const parole = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOP.has(w)).map(w => w.slice(0, 5));
+  function suggerisci(j, m) {
+    if (!storico) return null;
+    const target = new Set(parole([...(j.problemi || []), ...(j.aggiunti || [])].map(p => p.voce + " " + (p.nota || "")).join(" ") + " " + (j.nota || "")));
+    const mod = String(m?.modello || "").toLowerCase().trim();
+    const agg = {};
+    for (const st of storico) {
+      let ov = 0; new Set(parole(st.testo)).forEach(w => { if (target.has(w)) ov++; });
+      if (!ov) continue;
+      const sc = ov + (mod && String(st.modello || "").toLowerCase().includes(mod) ? 2 : 0);
+      for (const pz of st.pezzi || []) {
+        const k = String(pz.codice || pz.nome || "").toLowerCase().trim(); if (!k) continue;
+        const a = agg[k] || (agg[k] = { nome: pz.nome, codice: pz.codice, n: 0, sc: 0, qta: Number(pz.qta) || 1 });
+        a.n++; a.sc += sc;
+      }
+    }
+    const usati = new Set((j.pezzi || []).map(x => x.id));
+    return Object.values(agg).sort((a, b) => b.sc - a.sc || b.n - a.n).slice(0, 8).map(a => ({ ...a,
+      rc: S.ricambi.find(r => (a.codice && r.codice && String(r.codice).toLowerCase() === String(a.codice).toLowerCase()) || rcName(r).toLowerCase() === String(a.nome || "").toLowerCase()) }))
+      .filter(a => !(a.rc && usati.has(a.rc.id)));
+  }
+  function cardLavoro(j) {
+    const m = getMoto(j.motoId) || {};
+    const pr = [...(j.problemi || []), ...(j.aggiunti || [])];
+    const rich = (j.richieste || []).filter(r => r.stato !== "arrivato").length;
+    return `<button class="off-card p-${esc(j.priorita || "normale")}" data-act="openOff" data-id="${esc(j.id)}">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${numTag(m).replace('class="nr"', 'class="nr" style="margin:0"')}${m.sede ? `<span class="tag">${esc(m.sede)}</span>` : ""}${j.priorita === "alta" ? `<span class="pill bad">Urgente</span>` : ""}${j.stato === "pronta" ? `<span class="pill ok">Pronta</span>` : ""}${rich ? `<span class="pill warn">${rich} ${rich === 1 ? "pezzo richiesto" : "pezzi richiesti"}</span>` : ""}</div>
+      <h3>${esc(motoName(m))}</h3>
+      <div class="sub">${[m.targa, m.km != null ? fmtN(m.km) + " km" : ""].filter(Boolean).map(esc).join(" · ")}</div>
+      <div class="probs">${pr.length ? pr.slice(0, 3).map(p => "• " + esc(p.voce)).join("<br>") + (pr.length > 3 ? `<br><span class="sub">e altri ${pr.length - 3}</span>` : "") : esc(j.nota || "")}</div>
+      <div class="sub">Arrivata ${esc(daQuanto(j.inviato?.data))}</div>
+    </button>`;
+  }
+  function vOfficina() {
+    caricaExtraOfficina();
+    if (offId) { const j = S.officina.find(x => x.id === offId); if (j) return vLavoro(j); offId = null; }
+    const ap = offAperti().sort((a, b) => (PRIO_N[a.priorita] ?? 1) - (PRIO_N[b.priorita] ?? 1) || String(a.inviato?.data || "").localeCompare(String(b.inviato?.data || "")));
+    const gruppi = (isAdmin() ? ["pronta", "da_fare", "in_lavorazione", "attesa_pezzi"] : ["da_fare", "in_lavorazione", "attesa_pezzi", "pronta"])
+      .map(st => [st, ap.filter(j => j.stato === st)]).filter(([, l]) => l.length);
+    const chiuse = S.officina.filter(j => j.stato === "chiusa").sort((a, b) => String(b.chiusa?.data || "").localeCompare(String(a.chiusa?.data || ""))).slice(0, 8);
+    const titoli = { da_fare: "Da fare", in_lavorazione: "In lavorazione", attesa_pezzi: "In attesa pezzi", pronta: isAdmin() ? "Pronte: da confermare" : "Pronte: in attesa di conferma" };
+    return `<div class="bar"><h2>Officina <span class="num" style="color:var(--muted);font-weight:600">${ap.length}</span></h2>${isAdmin() ? `<button class="btn" data-act="offCosto">Costo orario: ${costoOrario ? fmtE(costoOrario) + "/h" : "da impostare"}</button>` : ""}</div>
+      ${ap.length ? "" : `<div class="card empty-big"><h2>Nessuna moto da sistemare</h2><p>${isAdmin() ? "Per mandare una moto: apri la moto (o il riquadro Da sistemare) e premi Manda in officina." : "Quando ti mandano una moto compare qui."}</p></div>`}
+      ${gruppi.map(([st, l]) => `<div class="section"><div class="section-h"><h3>${titoli[st]} · ${l.length}</h3></div><div class="off-grid">${l.map(cardLavoro).join("")}</div></div>`).join("")}
+      ${chiuse.length ? `<div class="section"><div class="section-h"><h3>Chiuse di recente</h3></div><div class="list">${chiuse.map(j => { const m = getMoto(j.motoId) || {}; return `<div class="row row-doc" data-act="openOff" data-id="${esc(j.id)}" style="cursor:pointer"><div>${numTag(m).replace('class="nr"', 'class="nr" style="margin:0 4px 0 0"')}<b>${esc(motoName(m))}</b><div class="meta">Chiusa il ${esc(fmtDT(j.chiusa?.data))}${j.chiusa?.chi ? " da " + esc(j.chiusa.chi) : ""}</div></div><div></div></div>`; }).join("")}</div></div>` : ""}`;
+  }
+  function vLavoro(j) {
+    const m = getMoto(j.motoId) || {};
+    const aperto = !["chiusa", "annullata"].includes(j.stato);
+    if (!offDraft || offDraft.id !== j.id) offDraft = { id: j.id, ore: j.ore ?? "", note: j.noteMeccanico || "" };
+    const sugg = suggerisci(j, m);
+    const disp = (r) => Number(r?.quantita) || 0;
+    const prezzoDi = (id) => Number(getRc(id)?.prezzo) || 0;
+    const costoRic = (j.pezzi || []).reduce((a, x) => a + prezzoDi(x.id) * (Number(x.qta) || 0), 0);
+    const ore = Number(offDraft.ore) || 0, costoOre = ore * (costoOrario || 0);
+    const probRow = (p, trovato) => `<div class="off-row"><div><b style="color:var(--bad)">${esc(p.voce)}</b>${p.nota ? ` · ${esc(p.nota)}` : ""}<div class="meta">${trovato ? "Trovato in officina" : "Segnalato"}${p.data ? " il " + esc(fmtD(String(p.data).slice(0, 10))) : ""}${p.chi ? " da " + esc(p.chi) : ""}</div></div><div></div></div>`;
+    return `<div><button class="back" data-act="offBack">← Officina</button></div>
+    <div class="card detail-h">
+      <div class="bar"><div>${numTag(m)}<h2>${esc(motoName(m))}</h2></div><div style="display:flex;gap:6px;flex-wrap:wrap">${j.priorita === "alta" ? `<span class="pill bad">Urgente</span>` : `<span class="pill neutral">${esc(PRIO[j.priorita] || "Normale")}</span>`}<span class="pill ${j.stato === "pronta" || j.stato === "chiusa" ? "ok" : j.stato === "attesa_pezzi" ? "warn" : "neutral"}">${esc(STATI_OFF[j.stato] || j.stato)}</span></div></div>
+      <div class="kv">
+        <div><span>Targa</span><b>${esc(m.targa || "–")}</b></div>
+        <div><span>Punto vendita</span><b>${esc(m.sede || j.sede || "–")}</b></div>
+        <div><span>Km</span><b class="num">${m.km != null ? fmtN(m.km) : "–"}</b></div>
+        <div><span>Telaio</span><b>${esc(m.telaio || "–")}</b></div>
+        <div><span>Arrivata</span><b>${esc(fmtDT(j.inviato?.data))}</b></div>
+      </div>
+      ${j.nota ? `<div class="note" style="margin:0;white-space:pre-wrap"><b>Nota:</b> ${esc(j.nota)}</div>` : ""}
+    </div>
+    ${aperto ? `<div class="section"><div class="section-h"><h3>Stato</h3></div><div class="off-stati">${["da_fare", "in_lavorazione", "attesa_pezzi", "pronta"].map(st => `<button class="${st}${j.stato === st ? " on" : ""}" data-act="offStato" data-id="${st}">${STATI_OFF[st]}</button>`).join("")}</div>
+      ${j.stato === "pronta" && isMecc() ? `<p class="sub" style="padding:8px 16px 0;color:var(--muted)">In attesa che il responsabile la controlli e la rimetta disponibile.</p>` : ""}</div>` : ""}
+    <div class="off-cols">
+      <div>
+        <div class="section"><div class="section-h"><h3>Da sistemare</h3>${aperto ? `<button class="btn sm" data-act="offProb">+ Problema trovato</button>` : ""}</div>
+          <div class="list">${(j.problemi || []).map(p => probRow(p, false)).join("")}${(j.aggiunti || []).map(p => probRow(p, true)).join("")}${(j.problemi || []).length + (j.aggiunti || []).length ? "" : `<div class="empty">Vedi la nota.</div>`}</div></div>
+        <div class="section"><div class="section-h"><h3>Lavoro</h3></div><div class="list">
+          <div class="off-field"><label for="off_ore">Ore di lavoro</label><input id="off_ore" type="number" inputmode="decimal" step="0.25" min="0" value="${esc(offDraft.ore)}" placeholder="es. 1,5" ${aperto ? "" : "disabled"}></div>
+          <div class="off-field"><label for="off_note">Cosa hai fatto</label><textarea id="off_note" placeholder="Note sul lavoro" ${aperto ? "" : "disabled"}>${esc(offDraft.note)}</textarea></div>
+          ${aperto ? `<div class="off-field"><button class="btn pri" data-act="offSalva" style="justify-content:center;padding:12px">Salva ore e note</button></div>` : ""}
+        </div></div>
+      </div>
+      <div>
+        <div class="section"><div class="section-h"><h3>Pezzi usati</h3></div><div class="list">
+          ${(j.pezzi || []).map(x => `<div class="off-row"><div><b>${esc(x.nome || rcName(getRc(x.id)))}</b>${x.codice ? `<div class="meta">${esc(x.codice)}</div>` : ""}</div><div style="display:flex;gap:8px;align-items:center">${aperto ? `<button class="qbtn" data-act="offPz" data-id="${esc(x.id)}" data-d="-1" aria-label="Uno in meno">−</button>` : ""}<b class="num" style="min-width:26px;text-align:center">${esc(x.qta)}</b>${aperto ? `<button class="qbtn" data-act="offPz" data-id="${esc(x.id)}" data-d="1" aria-label="Uno in più">+</button>` : ""}</div></div>`).join("") || `<div class="empty">Nessun pezzo usato.</div>`}
+          ${aperto ? `<div class="off-field"><label for="off_pick">Aggiungi un pezzo dal magazzino</label><select id="off_pick"><option value="">Scegli…</option>${[...S.ricambi].sort((a, b) => rcName(a).localeCompare(rcName(b))).map(r => `<option value="${esc(r.id)}"${disp(r) ? "" : " disabled"}>${esc(rcName(r))}${r.codice ? " · " + esc(r.codice) : ""} (${disp(r) ? fmtN(disp(r)) + " disponibili" : "finito"})</option>`).join("")}</select><span class="meta" style="color:var(--muted);font-size:13px">Il pezzo viene scalato subito dal magazzino.</span></div>` : ""}
+        </div></div>
+        ${aperto ? `<div class="section"><div class="section-h"><h3>Pezzi che potrebbero servire</h3></div><div class="list">${sugg === null ? `<div class="empty">Carico lo storico…</div>` : sugg.length ? sugg.map(a => `<div class="off-row"><div><b>${esc(a.nome || a.codice)}</b><div class="meta">Usato ${a.n} ${a.n === 1 ? "volta" : "volte"} per problemi simili${a.rc ? ` · ${disp(a.rc) ? fmtN(disp(a.rc)) + " in magazzino" : "finito in magazzino"}` : " · non è in magazzino"}</div></div><div>${a.rc && disp(a.rc) ? `<button class="btn sm" data-act="offPz" data-id="${esc(a.rc.id)}" data-d="1">Usa</button>` : `<button class="btn sm ghost" data-act="offRichiedi" data-nome="${esc(a.nome || a.codice)}">Richiedi</button>`}</div></div>`).join("") : `<div class="empty">Nessun suggerimento: lo storico delle riparazioni non ha ancora casi simili.</div>`}</div></div>` : ""}
+        <div class="section"><div class="section-h"><h3>Pezzi richiesti</h3>${aperto ? `<button class="btn sm" data-act="offRichiedi">+ Richiedi un pezzo</button>` : ""}</div><div class="list">
+          ${(j.richieste || []).map(r => `<div class="off-row"><div><b>${esc(r.nome)}</b>${Number(r.qta) > 1 ? " ×" + esc(r.qta) : ""}${r.nota ? ` · ${esc(r.nota)}` : ""}<div class="meta">Richiesto ${esc(fmtDT(r.data))}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${isAdmin() && aperto ? ["richiesto", "ordinato", "arrivato"].map(st => `<button class="btn sm${r.stato === st ? " pri" : " ghost"}" data-act="offRich" data-id="${esc(r.id)}" data-st="${st}">${st === "richiesto" ? "Da ordinare" : st === "ordinato" ? "Ordinato" : "Arrivato"}</button>`).join("") : `<span class="pill ${r.stato === "arrivato" ? "ok" : r.stato === "ordinato" ? "neutral" : "warn"}">${r.stato === "arrivato" ? "Arrivato" : r.stato === "ordinato" ? "Ordinato" : "Da ordinare"}</span>`}</div></div>`).join("") || `<div class="empty">Nessuna richiesta.</div>`}
+        </div></div>
+      </div>
+    </div>
+    ${isAdmin() ? `<div class="section"><div class="section-h"><h3>Costo (lo vedete solo voi)</h3></div><div class="card" style="padding:16px"><div class="kv">
+        <div><span>Ricambi</span><b class="num">${fmtE(costoRic)}</b></div>
+        <div><span>Manodopera</span><b class="num">${fmtE(costoOre)}</b>${costoOrario ? `<span>${fmtN(ore)} h × ${fmtE(costoOrario)}</span>` : `<span>Imposta il costo orario</span>`}</div>
+        <div><span>Totale</span><b class="num">${fmtE(costoRic + costoOre)}</b></div></div></div>
+      ${aperto ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${j.stato === "pronta" ? `<button class="btn pri" data-act="offChiudi" style="padding:12px 20px">Conferma: la moto è pronta</button>` : `<button class="btn" data-act="offChiudi">Chiudi comunque il lavoro</button>`}<button class="btn danger" data-act="offAnnulla">Annulla il lavoro</button></div>` : ""}</div>` : ""}`;
+  }
+  function formOfficina(motoIdX, pidSel) {
+    const m = getMoto(motoIdX); if (!m) return;
+    const probs = m.problemi || [];
+    const giaInv = new Set(((S.officina.find(x => x.id === m.officinaId) || {}).problemi || []).map(p => p.id));
+    openForm({
+      title: `${m.officinaId ? "Aggiungi al lavoro" : "Manda in officina"} · ${m.numero != null ? "N. " + m.numero + " " : ""}${motoName(m)}`,
+      submit: m.officinaId ? "Aggiungi" : "Manda in officina",
+      fields: [
+        { id: "probs", label: "Problemi da sistemare", type: "custom", full: true,
+          html: () => probs.length ? `<div style="display:flex;flex-direction:column;gap:8px">${probs.map(p => `<label class="chk"><input type="checkbox" data-pb="${esc(p.id)}"${giaInv.has(p.id) ? " checked disabled" : (!pidSel || pidSel === p.id ? " checked" : "")}> <b>${esc(p.voce)}</b>${p.nota ? " · " + esc(p.nota) : ""}${giaInv.has(p.id) ? " (già in officina)" : ""}</label>`).join("")}</div>` : `<span class="hint">Nessun problema aperto: scrivi nella nota cosa deve fare il meccanico.</span>`,
+          read: () => [...document.querySelectorAll("#mf [data-pb]")].filter(i => i.checked && !i.disabled).map(i => i.dataset.pb) },
+        { id: "prio", label: "Priorità", type: "select", options: ["Normale", "Urgente", "Quando si può"], value: "Normale" },
+        { id: "nota", label: "Nota per il meccanico", type: "textarea", full: true },
+      ],
+      onSubmit: async (v) => {
+        const prio = { "Urgente": "alta", "Quando si può": "bassa" }[v.prio] || "normale";
+        if (!v.probs.length && !v.nota) throw { userMsg: "Scegli almeno un problema o scrivi cosa deve fare il meccanico." };
+        await offRpc("officina_invia", { p_moto: motoIdX, p_problemi: v.probs, p_priorita: prio, p_nota: v.nota || "" });
+        toast(m.officinaId ? "Aggiunto al lavoro in officina" : "Mandata in officina");
+      },
+    });
+  }
+  async function offPezzi(j, rid, d) {
+    const list = (j.pezzi || []).map(x => ({ id: x.id, qta: Number(x.qta) || 0 }));
+    const ex = list.find(x => x.id === rid);
+    if (ex) ex.qta = Math.max(0, ex.qta + d); else if (d > 0) list.push({ id: rid, qta: d });
+    await offRpc("officina_pezzi", { p_id: j.id, p_pezzi: list.filter(x => x.qta > 0) });
+  }
+  const offCur = () => S.officina.find(x => x.id === offId);
+  const offTry = async (f) => { try { await f(); } catch (e) { toast(errMsg(e)); } };
+  const offA = {
+    openOff: (id) => { offId = id; offDraft = null; if (view !== "officina") location.hash = "#officina"; else render(); window.scrollTo(0, 0); },
+    openOffMoto: (id) => { const m = getMoto(id); if (m?.officinaId) offA.openOff(m.officinaId); },
+    offBack: () => { offId = null; render(); },
+    mandaOff: (id, el) => formOfficina(id, el.dataset.pid),
+    offStato: (st) => offTry(async () => {
+      const j = offCur(); if (!j) return;
+      await offRpc("officina_lavora", { p_id: j.id, p_stato: st, p_ore: offDraft?.ore === "" ? null : num(String(offDraft?.ore ?? "")), p_note: offDraft?.note ?? null });
+      const m = getMoto(j.motoId) || {};
+      if (st === "pronta") { avvisaAdmin(`Moto pronta: N. ${m.numero ?? "–"} ${motoName(m)}`, "Il meccanico l'ha finita: controllala e confermala per rimetterla disponibile."); toast("Segnata come pronta: il responsabile riceve l'avviso"); }
+      else toast("Stato: " + STATI_OFF[st]);
+    }),
+    offSalva: () => offTry(async () => { const j = offCur(); if (!j) return; await offRpc("officina_lavora", { p_id: j.id, p_stato: null, p_ore: offDraft.ore === "" ? null : num(String(offDraft.ore)), p_note: offDraft.note }); toast("Salvato"); }),
+    offPz: (rid, el) => offTry(async () => { const j = offCur(); if (j) await offPezzi(j, rid, Number(el.dataset.d) || 1); }),
+    offProb: () => { const j = offCur(); if (!j) return; openForm({ title: "Problema trovato in officina", submit: "Aggiungi", fields: [{ id: "voce", label: "Problema", required: true, list: VOCI_CHECK.map(v => v[1]) }, { id: "nota", label: "Dettagli", type: "textarea", full: true }],
+      onSubmit: async (v) => { await offRpc("officina_aggiungi_problema", { p_id: j.id, p_voce: v.voce, p_nota: v.nota || "" }); toast("Problema aggiunto"); } }); },
+    offRichiedi: (_, el) => { const j = offCur(); if (!j) return; const m = getMoto(j.motoId) || {};
+      openForm({ title: "Richiedi un pezzo", submit: "Richiedi", fields: [{ id: "nome", label: "Pezzo", required: true, value: el?.dataset?.nome || "", list: S.ricambi.map(rcName) }, { id: "qta", label: "Quantità", type: "number", value: 1 }, { id: "nota", label: "Note", hint: "Es. codice, misura, fornitore", full: true }],
+        onSubmit: async (v) => { await offRpc("officina_richiedi", { p_id: j.id, p_nome: v.nome, p_qta: v.qta || 1, p_nota: v.nota || "" });
+          avvisaAdmin(`Pezzo richiesto dall'officina`, `${v.nome}${v.qta > 1 ? " ×" + v.qta : ""} per N. ${m.numero ?? "–"} ${motoName(m)}${v.nota ? " · " + v.nota : ""}`); toast("Richiesta inviata: la moto è in attesa pezzi"); } }); },
+    offRich: (rid, el) => offTry(async () => { const j = offCur(); if (j) await offRpc("officina_richiesta", { p_id: j.id, p_rid: rid, p_stato: el.dataset.st }); }),
+    offChiudi: () => { const j = offCur(); if (!j) return; const m = getMoto(j.motoId) || {};
+      openConfirm(`Confermare il lavoro su ${motoName(m)}? I problemi mandati in officina si chiudono e l'intervento con il costo va nello storico della moto.`, "Conferma", async () => { await offRpc("officina_chiudi", { p_id: j.id }); offId = null; toast("Lavoro chiuso: la moto è di nuovo disponibile"); }); },
+    offAnnulla: () => { const j = offCur(); if (!j) return;
+      openConfirm("Annullare il lavoro in officina? I pezzi usati tornano in magazzino e i problemi restano aperti sulla moto.", "Annulla lavoro", async () => { await offRpc("officina_annulla", { p_id: j.id }); offId = null; toast("Lavoro annullato"); }); },
+    offCosto: () => openForm({ title: "Costo orario dell'officina", submit: "Salva", fields: [{ id: "eur", label: "Euro all'ora", type: "number", step: "0.5", value: costoOrario || "", hint: "Serve per calcolare il costo della manodopera nei report. Il meccanico non lo vede." }],
+      onSubmit: async (v) => { await offRpc("imposta_costo_orario", { p_euro: v.eur || 0 }); costoOrario = Number(v.eur) || 0; toast("Costo orario salvato"); } }),
+  };
+  document.addEventListener("input", (e) => {
+    if (!offDraft) return;
+    if (e.target.id === "off_ore") offDraft.ore = e.target.value;
+    if (e.target.id === "off_note") offDraft.note = e.target.value;
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "off_pick" && e.target.value) { const rid = e.target.value; e.target.value = ""; offA.offPz(rid, { dataset: { d: "1" } }); }
+  });
+
   // ---------- render ----------
   function render() {
     document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.v === view));
@@ -1078,6 +1315,9 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     $("#invite").hidden = !(session && membro && isAdmin());
     $("#notif").hidden = !(session && membro && isAdmin());
     document.querySelectorAll('#tabs a[data-v="ricambi"], #tabs a[data-v="report"]').forEach(a => { a.hidden = !isAdmin(); });
+    document.querySelectorAll('#tabs a[data-v="moto"], #tabs a[data-v="check"]').forEach(a => { a.hidden = isMecc(); });
+    $('#tabs a[data-v="officina"]').hidden = !(isAdmin() || isMecc());
+    const boff = $("#badgeoff"); if (boff) { const ap = offAperti(); const n = isMecc() ? ap.filter(j => j.stato === "da_fare").length : ap.filter(j => j.stato === "pronta").length + ap.reduce((a, j) => a + (j.richieste || []).filter(r => r.stato === "richiesto").length, 0); boff.hidden = !n; boff.textContent = n; }
     $("#account").hidden = !session;
     if (recovery && session) { nav.hidden = true; $("#invite").hidden = true; $("#notif").hidden = true; $("#sync").textContent = "Nuova password"; if (!$("#npf")) renderNewPassword(); return; }
     if (!session) { $("#sync").textContent = inviteCode ? "Invito" : "Accedi per continuare"; if (!$("#lf")) (inviteCode ? renderSignup() : renderLogin()); return; }
@@ -1089,12 +1329,13 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     else if (failed) notice = `<div class="note">Non riesco a leggere i dati. Controlla la connessione e ricarica la pagina.</div>`;
     let body;
     if (!ready && !failed) body = `<div class="card empty-big"><p>Caricamento dei dati…</p></div>`;
+    else if (isMecc() || view === "officina") { if (!isAdmin() && !isMecc()) { view = "moto"; body = vMotoList(); } else { view = "officina"; body = vOfficina(); } }
     else if (!isAdmin() && (view === "ricambi" || view === "report")) { view = "moto"; body = vMotoList(); }
     else if (view === "moto") { const m = motoId && getMoto(motoId); body = m ? (isAdmin() ? vMotoDetail(m) : vMotoDetailGestore(m)) : vMotoList(); }
     else if (view === "check") body = vCheck();
     else if (view === "ricambi") body = vRicambi();
     else body = vReport();
-    const fid = document.activeElement && (["q", "mq", "ck_km", "ck_altre"].includes(document.activeElement.id) || /^ckn_/.test(document.activeElement.id)) ? document.activeElement.id : null;
+    const fid = document.activeElement && (["q", "mq", "ck_km", "ck_altre", "off_ore", "off_note"].includes(document.activeElement.id) || /^ckn_/.test(document.activeElement.id)) ? document.activeElement.id : null;
     const caret = fid ? document.activeElement.selectionStart : null;
     $("#app").innerHTML = notice + body;
     if (fid && $("#" + fid)) { $("#" + fid).focus(); try { $("#" + fid).setSelectionRange(caret, caret); } catch (e) {} }
@@ -1139,6 +1380,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     delRc: (id) => openConfirm("Eliminare questo ricambio?", "Elimina", async () => { await del("ricambi", id); toast("Ricambio eliminato"); }),
     qPlus: (id, el) => bumpQty(id, 1, el),
     qMinus: (id, el) => bumpQty(id, -1, el),
+    ...offA,
   };
   const busy = new Set();
   async function bumpQty(id, d, el) {
@@ -1212,12 +1454,13 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   function route() {
     const h = location.hash.replace("#", "");
     if (h.startsWith("invito-")) { view = "moto"; render(); return; }
-    view = ["moto", "check", "ricambi", "report"].includes(h) ? h : "moto";
+    view = ["moto", "check", "ricambi", "report", "officina"].includes(h) ? h : "moto";
     if (view !== "moto") motoId = null;
+    if (view !== "officina") offId = null;
     render();
   }
   window.addEventListener("hashchange", route);
-  document.querySelectorAll("#tabs a").forEach(a => a.addEventListener("click", () => { if (a.dataset.v === "moto" && view === "moto") { motoId = null; render(); } }));
+  document.querySelectorAll("#tabs a").forEach(a => a.addEventListener("click", () => { if (a.dataset.v === "moto" && view === "moto") { motoId = null; render(); } if (a.dataset.v === "officina" && view === "officina") { offId = null; render(); } }));
   route();
 
   // ---------- login ----------
@@ -1451,7 +1694,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (acts) acts.insertAdjacentHTML("beforebegin", `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:.5px solid var(--line);padding-top:12px"><span style="color:var(--muted);font-size:13px">Versione app ${APP_VERSION}</span><button type="button" class="btn sm" id="aggiorna">Aggiorna l'app</button></div>`);
     const ag = document.getElementById("aggiorna"); if (ag) ag.onclick = () => { ag.disabled = true; ag.textContent = "Aggiorno…"; window.__garageAggiorna(); };
   };
-  const RUOLI_OPZ = [["admin", "", "Amministratore"], ...["BO", "EP", "PE", "RU", "SB"].map(s => ["gestore", s, "Gestore " + s]), ["famiglia", "", "Famiglia (nessun accesso)"], ["nessuno", "", "Nessun accesso"]];
+  const RUOLI_OPZ = [["admin", "", "Amministratore"], ...["BO", "EP", "PE", "RU", "SB"].map(s => ["gestore", s, "Gestore " + s]), ["meccanico", "", "Meccanico (solo Officina)"], ["famiglia", "", "Famiglia (nessun accesso)"], ["nessuno", "", "Nessun accesso"]];
   async function openUtenti() {
     $("#modal-root").innerHTML = `<div class="overlay" id="ov"><div class="modal" role="dialog" aria-modal="true" style="max-width:560px">
       <h2>Utenti e accessi</h2>
@@ -1544,6 +1787,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     }));
     channel.subscribe();
   }
+  setInterval(() => { if (isMecc() && session && membro && !document.hidden && navigator.onLine && !$("#ov")) fetchTable("officina").then(() => { saveCache(); render(); }).catch(() => {}); }, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && session && membro && navigator.onLine) { flush(); COLS.forEach(c => fetchTable(c).then(() => { saveCache(); render(); }).catch(() => {})); } });
   async function init() {
     const cfg = window.GARAGE_CONFIG || {};
@@ -1560,7 +1804,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.12.01-d";
+  const APP_VERSION = "2026.12.01-e";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });
