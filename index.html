@@ -446,7 +446,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     let r;
     if (op.kind === "rpc") r = await sb.rpc(op.fn, op.args);
     else if (op.kind === "insert") r = await sb.from(op.c).insert({ id: op.id, data: op.data });
-    else if (op.kind === "update") r = await sb.from(op.c).update({ data: op.data }).eq("id", op.id);
+    // modifica: si mandano solo i campi cambiati, uniti sul server a quelli già salvati (niente sovrascritture)
+    else if (op.kind === "update") r = op.patch ? await sb.rpc("aggiorna_campi", { p_tab: op.c, p_id: op.id, p_patch: op.patch }) : await sb.from(op.c).update({ data: op.data }).eq("id", op.id);
     else r = await sb.from(op.c).delete().eq("id", op.id);
     if (r.error) throw r.error;
   }
@@ -483,7 +484,10 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (!sb || !session) throw { code: "unavailable" };
     if (id) {
       const ex = S[c].find(x => x.id === id) || {}; const { id: _, ...rest } = ex;
-      await run({ kind: "update", c, id, data: { ...rest, ...data, aggiornato: stamp() } });
+      const patch = {};
+      for (const [k, v] of Object.entries(data)) if (JSON.stringify(v) !== JSON.stringify(ex[k])) patch[k] = v;
+      patch.aggiornato = stamp();
+      await run({ kind: "update", c, id, patch, data: { ...rest, ...data, aggiornato: patch.aggiornato } });
     } else {
       await run({ kind: "insert", c, id: newId(), data: { ...data, creato: stamp() } });
     }
@@ -601,7 +605,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
         await save("interventi", it?.id, { ...v, ricambi: usati, motoId: motoIdX });
         for (const [rid, d] of Object.entries(delta)) {
           const r = getRc(rid);
-          if (r && d) await save("ricambi", rid, { quantita: Math.max(0, (Number(r.quantita) || 0) - d) });
+          if (r && d) { const { id: _r, ...rr } = r; // scarico come differenza: due interventi insieme non si annullano
+            await run({ kind: "rpc", fn: "muovi_ricambio", args: { p_id: rid, p_delta: -d }, local: [{ kind: "update", c: "ricambi", id: rid, data: { ...rr, quantita: Math.max(0, (Number(r.quantita) || 0) - d) } }] }); }
         }
         if (m && v.km != null && v.km > (Number(getMoto(m.id)?.km) || 0)) { await save("moto", m.id, { km: v.km }); }
         if (risolvi) await chiudiProblema(motoIdX, risolvi.id);
@@ -762,19 +767,21 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       if (draft.altre.trim()) nuoviProb.push({ voce: "Altre problematiche", nota: draft.altre.trim() });
       const cid = newId();
       const cData = { motoId: m.id, sede: m.sede || ckSede, data: today(), mese: meseCorr(), km, ultimoTagliando: draft.tagliando || "", voci: { ...draft.voci }, note: { ...draft.note }, altre: draft.altre.trim(), problemi: nuoviProb.map(p => p.voce), chi, creato: stamp() };
-      const aperti = [...(m.problemi || [])];
-      nuoviProb.forEach(p => {
+      const aperti = (m.problemi || []).map(p => ({ ...p }));
+      const nuovi = nuoviProb.map(p => {
         const ex = aperti.find(a => a.voce === p.voce);
-        if (ex) Object.assign(ex, { nota: p.nota || ex.nota, data: today(), chi, controlloId: cid });
-        else aperti.push({ id: newId(), voce: p.voce, nota: p.nota, data: today(), chi, controlloId: cid });
+        const rec = { id: ex ? ex.id : newId(), voce: p.voce, nota: p.nota || (ex && ex.nota) || "", data: today(), chi, controlloId: cid };
+        if (ex) Object.assign(ex, rec); else aperti.push(rec);
+        return rec;
       });
-      const upd = { problemi: aperti, ultimoCheck: today() };
+      // sul server i problemi nuovi si aggiungono a quelli già aperti: un check non cancella mai quelli degli altri
+      const upd = { nuoviProblemi: nuovi, ultimoCheck: today() };
       if (km != null) upd.km = km;
       if (draft.tagliando) upd.ultimoTagliando = draft.tagliando;
       upd.aggiornato = stamp();
       const { id: _mid, ...mRest } = getMoto(m.id) || m;
       await run({ kind: "rpc", fn: "salva_check", args: { p_moto: m.id, p_controllo: { ...cData, id: cid }, p_moto_upd: upd },
-        local: [{ kind: "insert", c: "controlli", id: cid, data: cData }, { kind: "update", c: "moto", id: m.id, data: { ...mRest, ...upd } }] });
+        local: [{ kind: "insert", c: "controlli", id: cid, data: cData }, { kind: "update", c: "moto", id: m.id, data: { ...mRest, ...upd, nuoviProblemi: undefined, problemi: aperti } }] });
       if (nuoviProb.length && navigator.onLine && session) {
         fetch(window.GARAGE_CONFIG.SUPABASE_URL + "/functions/v1/notifiche", { method: "POST", headers: { Authorization: "Bearer " + session.access_token, apikey: window.GARAGE_CONFIG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
           body: JSON.stringify({ alert: { title: `Problemi su N. ${m.numero ?? "–"} ${motoName(m)} (${ckSede})`, body: nuoviProb.map(p => p.voce + (p.nota ? ": " + p.nota : "")).join("\n") } }) }).catch(() => {});
@@ -787,7 +794,9 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   });
   async function chiudiProblema(motoId, pid) {
     const m = getMoto(motoId); if (!m) return;
-    await save("moto", motoId, { problemi: (m.problemi || []).filter(p => p.id !== pid) });
+    const { id: _i, ...rest } = m;
+    await run({ kind: "rpc", fn: "chiudi_problema", args: { p_moto: motoId, p_pid: pid },
+      local: [{ kind: "update", c: "moto", id: motoId, data: { ...rest, problemi: (m.problemi || []).filter(p => p.id !== pid) } }] });
   }
   function formRc(r) {
     openForm({
@@ -1548,7 +1557,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.12.01-b";
+  const APP_VERSION = "2026.12.01-c";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });
