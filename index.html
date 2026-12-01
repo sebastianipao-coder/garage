@@ -85,7 +85,7 @@ header.top { position: sticky; top: 0; z-index: 5; background: var(--bar-bg); -w
 .top-in { max-width: 860px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 20px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .brand { display: flex; flex-direction: column; gap: 0; }
 .top-acts { display: flex; gap: 6px; order: 2; }
-#invite[hidden], #logout[hidden], #account[hidden], #notif[hidden] { display: none; }
+#invite[hidden], #logout[hidden], #account[hidden], #notif[hidden], #tabs a[hidden] { display: none !important; }
 .linkbox { display: flex; gap: 8px; }
 .linkbox input { flex: 1; min-width: 0; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--fill); font-size: 14px; }
 .login { max-width: 380px; margin: 40px auto; padding: 28px 24px; display: flex; flex-direction: column; gap: 14px; border-radius: 20px; }
@@ -299,7 +299,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
 <header class="top">
   <div class="top-in">
     <div class="brand"><h1>Garage</h1><small id="sync">Caricamento…</small></div>
-    <div class="top-acts"><button class="btn sm ghost" id="tema" title="Tema" aria-label="Tema: automatico">◐</button><button class="btn sm ghost" id="notif" hidden title="Notifiche" aria-label="Notifiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button><button class="btn sm" id="invite" hidden>Invita</button><button class="btn sm ghost" id="account" hidden>Account</button><button class="btn sm ghost" id="logout" hidden>Esci</button></div>
+    <div class="top-acts"><button class="btn sm ghost" id="tema" title="Tema" aria-label="Tema: automatico">◐</button><button class="btn sm ghost" id="notif" hidden title="Notifiche" aria-label="Notifiche"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button><button class="btn sm" id="invite" hidden>Utenti</button><button class="btn sm ghost" id="account" hidden>Account</button><button class="btn sm ghost" id="logout" hidden>Esci</button></div>
     <nav class="tabs" id="tabs">
       <a href="#moto" data-v="moto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 10h6l3.5 6.5M15 10l-2-4h3M9 10l2.5 6.5H15"/></svg><span>Moto</span><span class="badge" id="badge" hidden></span></a>
       <a href="#check" data-v="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3.5h6v1M9 11l1.8 1.8L14.5 9M9 16.5h6"/></svg><span>Check</span><span class="badge" id="badgeck" hidden></span></a>
@@ -317,6 +317,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   const COLS = ["moto", "interventi", "documenti", "ricambi", "spostamenti", "controlli"];
   const S = { moto: [], interventi: [], documenti: [], ricambi: [], spostamenti: [], controlli: [] };
   const loaded = new Set();
+  let ruolo = null, miaSede = null;
+  const isAdmin = () => ruolo === "admin";
   let sb = null, session = null, membro = null, canWrite = true, offline = false, failed = false, setup = false;
   let recovery = /type=recovery/.test(location.hash + location.search);
   const inviteCode = (location.hash.match(/^#invito-([a-f0-9]{8,64})$/) || [])[1] || null;
@@ -435,13 +437,15 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   }
   const isNetErr = (e) => !navigator.onLine || /fetch|network|load failed|timeout/i.test((e && (e.message || e.toString())) || "");
   function applyLocal(op) {
+    if (op.kind === "rpc") { (op.local || []).forEach(applyLocal); return; }
     if (op.kind === "insert") S[op.c] = [...S[op.c].filter(x => x.id !== op.id), { id: op.id, ...op.data }];
     else if (op.kind === "update") S[op.c] = S[op.c].map(x => x.id === op.id ? { id: op.id, ...op.data } : x);
     else S[op.c] = S[op.c].filter(x => x.id !== op.id);
   }
   async function remote(op) {
     let r;
-    if (op.kind === "insert") r = await sb.from(op.c).insert({ id: op.id, data: op.data });
+    if (op.kind === "rpc") r = await sb.rpc(op.fn, op.args);
+    else if (op.kind === "insert") r = await sb.from(op.c).insert({ id: op.id, data: op.data });
     else if (op.kind === "update") r = await sb.from(op.c).update({ data: op.data }).eq("id", op.id);
     else r = await sb.from(op.c).delete().eq("id", op.id);
     if (r.error) throw r.error;
@@ -471,7 +475,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const { data, error } = await sb.from(c).select("id,data").order("created_at");
     if (error) throw error;
     S[c] = data.map(r => ({ id: r.id, ...(r.data || {}) }));
-    outbox.forEach(op => { if (op.c === c) applyLocal(op); });
+    outbox.forEach(op => { if (op.c === c) applyLocal(op); else if (op.kind === "rpc") (op.local || []).filter(l => l.c === c).forEach(applyLocal); });
     loaded.add(c);
   }
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === "x" ? r : (r & 3 | 8)).toString(16); }));
@@ -652,7 +656,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     });
   }
   // ---------- problemi aperti e check mensile ----------
-  const CHECK_SEDI = ["BO"];
+  const CHECK_SEDI = ["BO", "EP", "PE", "RU", "SB"];
+  const sediCheck = () => isAdmin() ? CHECK_SEDI : (miaSede ? [miaSede] : []);
   const VOCI_CHECK = [
     ["cavalletti", "Cavalletti", "ci sono e sono funzionanti?"],
     ["luci", "Luci", "funzionano frecce e fari?"],
@@ -668,15 +673,18 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   const problemiAperti = () => S.moto.filter(isAttiva).flatMap(m => (m.problemi || []).map(p => ({ ...p, moto: m })));
   const motoCheck = (sede) => S.moto.filter(m => isAttiva(m) && (m.sede || "") === sede).sort(byNum);
   const checkDelMese = (motoId, ym = meseCorr()) => S.controlli.filter(c => c.motoId === motoId && (c.data || "").startsWith(ym)).sort((a, b) => (b.creato || "").localeCompare(a.creato || ""))[0];
-  const checkDaFare = () => CHECK_SEDI.reduce((a, s) => a + motoCheck(s).filter(m => !checkDelMese(m.id)).length, 0);
+  const checkDaFare = () => sediCheck().reduce((a, s) => a + motoCheck(s).filter(m => !checkDelMese(m.id)).length, 0);
   let ckSede = CHECK_SEDI[0], draft = null;
   function nuovoDraft(motoId) {
     const m = getMoto(motoId);
     draft = { motoId, km: m?.km ?? "", tagliando: m?.ultimoTagliando || "", voci: {}, note: {}, altre: "" };
   }
   function vCheck() {
+    if (!isAdmin()) ckSede = miaSede;
+    else if (!CHECK_SEDI.includes(ckSede)) ckSede = CHECK_SEDI[0];
     const motos = motoCheck(ckSede);
-    if (!motos.length) return `<div class="card empty-big"><h2>Nessuna moto a ${esc(ckSede)}</h2><p>Per usare il check, le moto devono avere la sede ${esc(ckSede)}.</p></div>`;
+    const sediBar = isAdmin() ? `<div class="seg" role="group" aria-label="Punto vendita" style="align-self:flex-start;flex-wrap:wrap">${CHECK_SEDI.map(s => { const n = motoCheck(s).filter(x => !checkDelMese(x.id)).length; return `<button type="button" class="${s === ckSede ? "on si" : ""}" data-act="ckSede" data-id="${s}" style="${s === ckSede ? "background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)" : ""}">${s}${n ? ` <span style="color:var(--bad)">·${n}</span>` : ""}</button>`; }).join("")}</div>` : "";
+    if (!motos.length) return sediBar + `<div class="card empty-big"><h2>Nessuna moto a ${esc(ckSede)}</h2><p>Per usare il check, le moto devono avere la sede ${esc(ckSede)}.</p></div>`;
     if (!draft || !motos.some(m => m.id === draft.motoId)) nuovoDraft((motos.find(m => !checkDelMese(m.id)) || motos[0]).id);
     const m = getMoto(draft.motoId);
     const fatti = motos.filter(x => checkDelMese(x.id)).length;
@@ -689,9 +697,9 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
         <div class="seg" role="group" aria-label="${esc(l)}"><button type="button" class="ckb si${v === "si" ? " on" : ""}" data-ck="${k}" data-val="si" aria-pressed="${v === "si"}">Sì</button><button type="button" class="ckb no${v === "no" ? " on" : ""}" data-ck="${k}" data-val="no" aria-pressed="${v === "no"}">No</button></div>
         ${v === "no" ? `<input class="ck-nota" id="ckn_${k}" data-nota="${k}" placeholder="Cosa non va?" value="${esc(draft.note[k] || "")}">` : ""}</div>`; }).join("");
     const risposte = VOCI_CHECK.filter(([k]) => draft.voci[k]).length;
-    return `<div class="ck-wrap">
+    return sediBar + `<div class="ck-wrap" style="margin-top:${sediBar ? "14px" : "0"}">
     <div class="ck-group">
-      <div class="bar" style="padding:0 2px"><h2>Check di ${esc(nomeMese(meseCorr()).split(" ")[0])}</h2><span class="pill ${fatti === motos.length ? "ok" : "neutral"}">${fatti} di ${motos.length} fatte</span></div>
+      <div class="bar" style="padding:0 2px"><h2>Check di ${esc(nomeMese(meseCorr()).split(" ")[0])} · ${esc(ckSede)}</h2><span class="pill ${fatti === motos.length ? "ok" : "neutral"}">${fatti} di ${motos.length} fatte</span></div>
       <div class="ck-prog"><i style="width:${Math.round(fatti / motos.length * 100)}%"></i></div>
     </div>
     <div class="ck-moto-chips">${chips}</div>
@@ -753,7 +761,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       const nuoviProb = VOCI_CHECK.filter(([k]) => draft.voci[k] === "no").map(([k, l]) => ({ voce: l, nota: (draft.note[k] || "").trim() }));
       if (draft.altre.trim()) nuoviProb.push({ voce: "Altre problematiche", nota: draft.altre.trim() });
       const cid = newId();
-      await run({ kind: "insert", c: "controlli", id: cid, data: { motoId: m.id, sede: ckSede, data: today(), mese: meseCorr(), km, ultimoTagliando: draft.tagliando || "", voci: { ...draft.voci }, note: { ...draft.note }, altre: draft.altre.trim(), problemi: nuoviProb.map(p => p.voce), chi, creato: stamp() } });
+      const cData = { motoId: m.id, sede: m.sede || ckSede, data: today(), mese: meseCorr(), km, ultimoTagliando: draft.tagliando || "", voci: { ...draft.voci }, note: { ...draft.note }, altre: draft.altre.trim(), problemi: nuoviProb.map(p => p.voce), chi, creato: stamp() };
       const aperti = [...(m.problemi || [])];
       nuoviProb.forEach(p => {
         const ex = aperti.find(a => a.voce === p.voce);
@@ -763,7 +771,10 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       const upd = { problemi: aperti, ultimoCheck: today() };
       if (km != null) upd.km = km;
       if (draft.tagliando) upd.ultimoTagliando = draft.tagliando;
-      await save("moto", m.id, upd);
+      upd.aggiornato = stamp();
+      const { id: _mid, ...mRest } = getMoto(m.id) || m;
+      await run({ kind: "rpc", fn: "salva_check", args: { p_moto: m.id, p_controllo: { ...cData, id: cid }, p_moto_upd: upd },
+        local: [{ kind: "insert", c: "controlli", id: cid, data: cData }, { kind: "update", c: "moto", id: m.id, data: { ...mRest, ...upd } }] });
       if (nuoviProb.length && navigator.onLine && session) {
         fetch(window.GARAGE_CONFIG.SUPABASE_URL + "/functions/v1/notifiche", { method: "POST", headers: { Authorization: "Bearer " + session.access_token, apikey: window.GARAGE_CONFIG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
           body: JSON.stringify({ alert: { title: `Problemi su N. ${m.numero ?? "–"} ${motoName(m)} (${ckSede})`, body: nuoviProb.map(p => p.voce + (p.nota ? ": " + p.nota : "")).join("\n") } }) }).catch(() => {});
@@ -848,7 +859,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   // ---------- render helpers ----------
   const scPill = (st) => `<span class="pill ${st.lvl}">${esc(st.txt)}</span>`;
   const spesa = (mid, year) => S.interventi.filter(i => i.motoId === mid && (!year || year === "tutti" || (i.data || "").startsWith(year))).reduce((a, i) => a + (Number(i.costo) || 0), 0);
-  const W = () => canWrite && sb && session;
+  const W = () => canWrite && sb && session && isAdmin();
   const addBtn = (act, label, id = "") => W() ? `<button class="btn pri" data-act="${act}" data-id="${esc(id)}">+ ${esc(label)}</button>` : "";
 
   function vMotoList() {
@@ -874,7 +885,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const probBox = pa.length ? `<div class="section"><div class="section-h"><h3>Da sistemare</h3></div><div class="list">${pa.map(p => `<div class="row" style="grid-template-columns:1fr auto">
       <div data-act="openMoto" data-id="${esc(p.moto.id)}" style="cursor:pointer"><b style="color:var(--bad)">${esc(p.voce)}</b> · ${numTag(p.moto).replace('class="nr"', 'class="nr" style="margin:0 4px 0 0"')}${esc(motoName(p.moto))}${p.moto.sede ? ` <span class="tag">${esc(p.moto.sede)}</span>` : ""}<div class="meta">${p.nota ? esc(p.nota) + " · " : ""}segnalato il ${esc(fmtD(p.data))}${p.chi ? " da " + esc(p.chi) : ""}</div></div>
       <div class="acts">${W() ? `<button class="btn sm" data-act="risolvi" data-id="${esc(p.moto.id)}" data-pid="${esc(p.id)}">Risolvi</button>` : ""}</div></div>`).join("")}</div></div>` : "";
-    return probBox + alertBox + `<div class="bar"><h2>Le tue moto <span class="num" style="color:var(--muted);font-weight:600">${moto.length}${moto.length !== S.moto.length ? " di " + S.moto.length : ""}</span></h2><div style="display:flex;gap:8px;flex-wrap:wrap">${allSc().length ? `<button class="btn" data-act="calendario">Calendario</button>` : ""}${addBtn("addMoto", "Aggiungi moto")}</div></div>
+    return probBox + alertBox + `<div class="bar"><h2>${isAdmin() ? "Le tue moto" : "Moto di " + esc(miaSede || "")} <span class="num" style="color:var(--muted);font-weight:600">${moto.length}${moto.length !== S.moto.length ? " di " + S.moto.length : ""}</span></h2><div style="display:flex;gap:8px;flex-wrap:wrap">${allSc().length && isAdmin() ? `<button class="btn" data-act="calendario">Calendario</button>` : ""}${addBtn("addMoto", "Aggiungi moto")}</div></div>
     <div class="filters">
       <input type="search" id="mq" placeholder="Cerca per targa, numero o modello" value="${esc(mq)}" aria-label="Cerca moto">
       <select id="fsede" aria-label="Filtra per sede"><option value="tutte">Tutte le sedi</option>${sedi.map(s => `<option${s === fSede ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>
@@ -886,12 +897,31 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       const canMove = W() && isAttiva(m);
       return `<div class="swipe card-swipe">${canMove ? `<div class="swipe-right-bg">Sposta</div><div class="swipe-acts"><button class="sa-renew" data-act="sposta" data-id="${esc(m.id)}">Sposta</button></div>` : ""}<button class="moto-card${isAttiva(m) ? "" : " inactive"}" data-act="openMoto" data-id="${esc(m.id)}"${canMove ? ` data-swipe="1" data-full="sposta" data-open="-104"` : ""}>
         <div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${numTag(m).replace('class="nr"', 'class="nr" style="margin:0"')}${m.sede || canMove ? (canMove ? `<span class="tag sede-tag" data-act="sposta" data-id="${esc(m.id)}" title="Sposta in un altro punto vendita">${esc(m.sede || "Sede?")} ⇄</span>` : `<span class="tag">${esc(m.sede)}</span>`) : ""}${m.stato && m.stato !== "Attiva" ? `<span class="tag${isAttiva(m) ? "" : " off"}">${esc(m.stato)}</span>` : ""}${(m.problemi || []).length ? `<span class="tag off">${m.problemi.length} ${m.problemi.length === 1 ? "problema" : "problemi"}</span>` : ""}${m.chiaveScorta === "No" ? `<span class="tag off">No scorta</span>` : ""}${m.chiaveMaster === "No" ? `<span class="tag off">No master</span>` : ""}</div><h3 style="margin-top:6px">${esc(motoName(m))}</h3><div class="sub">${[m.anno, m.targa].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</div></div>
-        <div class="kv"><div><span>Km</span><b class="num">${m.km != null ? fmtN(m.km) : "–"}</b></div><div><span>Spesa totale</span><b class="num">${fmtE(spesa(m.id))}</b></div></div>
+        <div class="kv"><div><span>Km</span><b class="num">${m.km != null ? fmtN(m.km) : "–"}</b></div>${isAdmin() ? `<div><span>Spesa totale</span><b class="num">${fmtE(spesa(m.id))}</b></div>` : ""}</div>
         <div class="scrow">${!isAttiva(m) ? `<span class="pill neutral">${esc(m.stato)}: scadenze non monitorate</span>` : scadOf(m).map(([k, t]) => m[k] ? `<span class="pill ${stato(m[k]).lvl}">${t}: ${esc(stato(m[k]).txt)}</span>` : `<span class="pill neutral">${t}: non inserita</span>`).join("")}</div>
       </button></div>`;
     }).join("")}</div>`;
   }
 
+  function vMotoDetailGestore(m) {
+    const cs = S.controlli.filter(c => c.motoId === m.id).sort((a, b) => (b.data || "").localeCompare(a.data || "") || (b.creato || "").localeCompare(a.creato || ""));
+    return `<div><button class="back" data-act="backList">← Tutte le moto</button></div>
+    <div class="card detail-h">
+      <div>${numTag(m)}<h2>${esc(motoName(m))}</h2></div>
+      <div class="kv">
+        <div><span>Targa</span><b>${esc(m.targa || "–")}</b></div>
+        <div><span>Punto vendita</span><b>${esc(m.sede || "–")}</b></div>
+        <div><span>Km</span><b class="num">${m.km != null ? fmtN(m.km) : "–"}</b></div>
+        <div><span>Ultimo tagliando</span><b>${m.ultimoTagliando ? esc(fmtD(m.ultimoTagliando)) : "–"}</b></div>
+      </div>
+      <div class="scrow">${scadOf(m).map(([k, t]) => m[k] ? `<span class="pill ${stato(m[k]).lvl}">${t}: ${esc(stato(m[k]).txt)}</span>` : "").join("")}</div>
+    </div>
+    ${(m.problemi || []).length ? `<div class="section"><div class="section-h"><h3>Problemi aperti</h3></div><div class="list">${m.problemi.map(p => `<div class="row row-doc"><div><b style="color:var(--bad)">${esc(p.voce)}</b>${p.nota ? " · " + esc(p.nota) : ""}<div class="meta">Segnalato il ${esc(fmtD(p.data))}</div></div><div></div></div>`).join("")}</div></div>` : ""}
+    <div class="section">
+      <div class="section-h"><h3>Check mensili</h3><button class="btn sm" data-act="ckMoto" data-id="${esc(m.id)}">Fai il check</button></div>
+      <div class="list">${cs.length ? cs.slice(0, 12).map(c => `<div class="row row-doc"><div><b>${esc(fmtD(c.data))}</b>${c.km != null ? " · " + fmtN(c.km) + " km" : ""}<div class="meta">${(c.problemi || []).length ? `<span style="color:var(--bad)">Problemi: ${c.problemi.map(esc).join(", ")}</span>` : "Tutto OK"}${c.chi ? " · " + esc(c.chi) : ""}</div></div><div></div></div>`).join("") : `<div class="empty">Nessun check registrato.</div>`}</div>
+    </div>`;
+  }
   function vMotoDetail(m) {
     const ints = S.interventi.filter(i => i.motoId === m.id).sort((a, b) => (b.data || "").localeCompare(a.data || ""));
     const docs = S.documenti.filter(d => d.motoId === m.id).sort((a, b) => (b.data || "").localeCompare(a.data || ""));
@@ -920,7 +950,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     ${(m.problemi || []).length ? `<div class="section"><div class="section-h"><h3>Problemi aperti</h3></div><div class="list">${m.problemi.map(p => `<div class="row row-doc"><div><b style="color:var(--bad)">${esc(p.voce)}</b>${p.nota ? " · " + esc(p.nota) : ""}<div class="meta">Segnalato il ${esc(fmtD(p.data))}${p.chi ? " da " + esc(p.chi) : ""}</div></div><div class="acts">${W() ? `<button class="btn sm" data-act="risolvi" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Risolvi</button><button class="btn sm ghost" data-act="chiudiProb" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Chiudi</button>` : ""}</div></div>`).join("")}</div></div>` : ""}
 
     <div class="section">
-      <div class="section-h"><h3>Check mensili</h3>${CHECK_SEDI.includes(m.sede) && W() ? `<button class="btn sm" data-act="ckMoto" data-id="${esc(m.id)}">Fai il check</button>` : ""}</div>
+      <div class="section-h"><h3>Check mensili</h3>${CHECK_SEDI.includes(m.sede) ? `<button class="btn sm" data-act="ckMoto" data-id="${esc(m.id)}">Fai il check</button>` : ""}</div>
       <div class="list">${(() => { const cs = S.controlli.filter(c => c.motoId === m.id).sort((a, b) => (b.data || "").localeCompare(a.data || "") || (b.creato || "").localeCompare(a.creato || ""));
         return cs.length ? cs.slice(0, 12).map(c => `<div class="row row-doc"><div><b>${esc(fmtD(c.data))}</b>${c.km != null ? " · " + fmtN(c.km) + " km" : ""}<div class="meta">${(c.problemi || []).length ? `<span style="color:var(--bad)">Problemi: ${c.problemi.map(esc).join(", ")}</span>` : "Tutto OK"}${c.chi ? " · " + esc(c.chi) : ""}</div></div><div></div></div>`).join("") : `<div class="empty">Nessun check registrato.</div>`; })()}</div>
     </div>
@@ -1033,8 +1063,9 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const ready = COLS.every(c => loaded.has(c));
     const nav = $("#tabs"); nav.hidden = !(session && membro); $("#logout").hidden = !session;
     if (setup) { $("#sync").textContent = "Da configurare"; $("#app").innerHTML = `<div class="card login"><h2>Configurazione mancante</h2><p>Apri il file <b>config.js</b> e inserisci il Project URL e la chiave anon del tuo progetto Supabase. Le istruzioni sono nel README del repository.</p></div>`; return; }
-    $("#invite").hidden = !(session && membro);
-    $("#notif").hidden = !(session && membro);
+    $("#invite").hidden = !(session && membro && isAdmin());
+    $("#notif").hidden = !(session && membro && isAdmin());
+    document.querySelectorAll('#tabs a[data-v="ricambi"], #tabs a[data-v="report"]').forEach(a => { a.hidden = !isAdmin(); });
     $("#account").hidden = !session;
     if (recovery && session) { nav.hidden = true; $("#invite").hidden = true; $("#notif").hidden = true; $("#sync").textContent = "Nuova password"; if (!$("#npf")) renderNewPassword(); return; }
     if (!session) { $("#sync").textContent = inviteCode ? "Invito" : "Accedi per continuare"; if (!$("#lf")) (inviteCode ? renderSignup() : renderLogin()); return; }
@@ -1046,7 +1077,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     else if (failed) notice = `<div class="note">Non riesco a leggere i dati. Controlla la connessione e ricarica la pagina.</div>`;
     let body;
     if (!ready && !failed) body = `<div class="card empty-big"><p>Caricamento dei dati…</p></div>`;
-    else if (view === "moto") { const m = motoId && getMoto(motoId); body = m ? vMotoDetail(m) : vMotoList(); }
+    else if (!isAdmin() && (view === "ricambi" || view === "report")) { view = "moto"; body = vMotoList(); }
+    else if (view === "moto") { const m = motoId && getMoto(motoId); body = m ? (isAdmin() ? vMotoDetail(m) : vMotoDetailGestore(m)) : vMotoList(); }
     else if (view === "check") body = vCheck();
     else if (view === "ricambi") body = vRicambi();
     else body = vReport();
@@ -1069,7 +1101,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     addInt: (id) => formInt(id),
     risolvi: (id, el) => { const p = (getMoto(id)?.problemi || []).find(x => x.id === el.dataset.pid); if (p) formInt(id, null, p); },
     chiudiProb: (id, el) => openConfirm("Chiudere questo problema senza registrare un intervento?", "Chiudi problema", async () => { await chiudiProblema(id, el.dataset.pid); toast("Problema chiuso"); }),
-    ckMoto: (id) => { const m = getMoto(id); if (m && CHECK_SEDI.includes(m.sede)) ckSede = m.sede; nuovoDraft(id); if (view !== "check") location.hash = "#check"; else render(); window.scrollTo(0, 0); },
+    ckMoto: (id) => { const m = getMoto(id); if (m && sediCheck().includes(m.sede)) ckSede = m.sede; nuovoDraft(id); if (view !== "check") location.hash = "#check"; else render(); window.scrollTo(0, 0); },
+    ckSede: (s) => { ckSede = s; draft = null; render(); },
     ckTuttoOk: () => { if (!draft) return; VOCI_CHECK.forEach(([k]) => { draft.voci[k] = "si"; }); render(); },
     editInt: (id) => { const i = S.interventi.find(x => x.id === id); formInt(i.motoId, i); },
     delInt: (id) => {
@@ -1406,7 +1439,49 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (acts) acts.insertAdjacentHTML("beforebegin", `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:.5px solid var(--line);padding-top:12px"><span style="color:var(--muted);font-size:13px">Versione app ${APP_VERSION}</span><button type="button" class="btn sm" id="aggiorna">Aggiorna l'app</button></div>`);
     const ag = document.getElementById("aggiorna"); if (ag) ag.onclick = () => { ag.disabled = true; ag.textContent = "Aggiorno…"; window.__garageAggiorna(); };
   };
-  $("#invite").onclick = openInvite;
+  const RUOLI_OPZ = [["admin", "", "Amministratore"], ...["BO", "EP", "PE", "RU", "SB"].map(s => ["gestore", s, "Gestore " + s]), ["famiglia", "", "Famiglia (nessun accesso)"], ["nessuno", "", "Nessun accesso"]];
+  async function openUtenti() {
+    $("#modal-root").innerHTML = `<div class="overlay" id="ov"><div class="modal" role="dialog" aria-modal="true" style="max-width:560px">
+      <h2>Utenti e accessi</h2>
+      <p style="margin:0;color:var(--muted)">Gli amministratori vedono tutto. Un gestore vede solo le moto del suo punto vendita e fa i check.</p>
+      <div class="ck-list" id="ulist"><div class="ck-row"><div class="l">Caricamento…</div></div></div>
+      <h3 style="margin-top:6px">Link di invito</h3>
+      <p style="margin:0;color:var(--muted);font-size:14px">Chi si registra da un link riceve subito quel ruolo.</p>
+      <div class="ck-list" id="ilist"><div class="ck-row"><div class="l">Caricamento…</div></div></div>
+      <div class="err" id="merr"></div>
+      <div class="modal-acts"><button class="btn" id="mcancel">Chiudi</button></div>
+    </div></div>`;
+    modalOpened();
+    $("#mcancel").onclick = closeModal;
+    $("#ov").addEventListener("mousedown", e => { if (e.target.id === "ov") closeModal(); });
+    const base = location.origin + location.pathname;
+    const [u, i] = await Promise.all([sb.rpc("utenti_lista"), sb.rpc("inviti_lista")]);
+    if (u.error || i.error) { $("#merr").textContent = "Non riesco a leggere utenti e inviti (serve la rete)."; return; }
+    const me = session?.user?.id;
+    $("#ulist").innerHTML = u.data.map(x => { const val = (x.ruolo || "nessuno") + "|" + (x.sede || "");
+      return `<div class="ck-row" style="flex-wrap:wrap"><div class="l"><b style="font-size:15px;word-break:break-all">${esc(x.email)}${x.id === me ? " (tu)" : ""}</b><small>${x.ultimo_accesso ? "Ultimo accesso " + esc(fmtD(String(x.ultimo_accesso).slice(0, 10))) : "Mai entrato"}</small></div>
+        <select data-uid="${esc(x.id)}" aria-label="Ruolo di ${esc(x.email)}" style="max-width:100%;color:var(--accent)">${RUOLI_OPZ.map(([r, s, l]) => `<option value="${r}|${s}"${(r + "|" + s) === val ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>`; }).join("");
+    $("#ulist").addEventListener("change", async (e) => {
+      const sel = e.target.closest("select[data-uid]"); if (!sel) return;
+      const [r, s] = sel.value.split("|"); sel.disabled = true; $("#merr").textContent = "";
+      const res = await sb.rpc("imposta_ruolo", { p_user: sel.dataset.uid, p_ruolo: r, p_sede: s || null });
+      sel.disabled = false;
+      if (res.error) { $("#merr").textContent = /almeno un amministratore/.test(res.error.message) ? "Deve restare almeno un amministratore." : "Non riesco a cambiare il ruolo: " + res.error.message; openUtenti(); return; }
+      toast("Ruolo aggiornato");
+      if (sel.dataset.uid === me && r !== "admin") { closeModal(); loadAll(); }
+    });
+    const drawInv = (rows) => { $("#ilist").innerHTML = rows.map(x => { const link = `${base}#invito-${x.codice}`;
+      return `<div class="ck-row" style="flex-wrap:wrap;gap:8px"><div class="l"><b>${x.ruolo === "admin" ? "Amministratore" : "Gestore " + esc(x.sede)}</b>${x.ruolo === "admin" ? `<small style="color:var(--bad)">Dà accesso a tutto: mandalo solo a persone fidate</small>` : ""}</div>
+        <button type="button" class="btn sm" data-copia="${esc(link)}">Copia link</button>${navigator.share ? `<button type="button" class="btn sm" data-share="${esc(link)}">Condividi</button>` : ""}<button type="button" class="btn sm ghost danger" data-rig="${esc(x.ruolo)}|${esc(x.sede || "")}">Nuovo link</button></div>`; }).join(""); };
+    drawInv(i.data);
+    $("#ilist").addEventListener("click", async (e) => {
+      const c = e.target.closest("[data-copia]"), sh = e.target.closest("[data-share]"), rg = e.target.closest("[data-rig]");
+      if (c) { try { await navigator.clipboard.writeText(c.dataset.copia); toast("Link copiato"); } catch (err) { toast(c.dataset.copia); } }
+      if (sh) { try { await navigator.share({ title: "Garage", text: "Ecco il link per accedere al garage:", url: sh.dataset.share }); } catch (err) {} }
+      if (rg) { const [r, s] = rg.dataset.rig.split("|"); const res = await sb.rpc("rigenera_invito_ruolo", { p_ruolo: r, p_sede: s || null }); if (res.error) { $("#merr").textContent = "Non riesco a creare il nuovo link."; return; } const l = await sb.rpc("inviti_lista"); if (!l.error) drawInv(l.data); toast("Nuovo link creato: quello vecchio non funziona più"); }
+    });
+  }
+  $("#invite").onclick = openUtenti;
   $("#logout").onclick = async () => { await sb.auth.signOut(); };
   const TEMI = [["auto", "◐", "automatico"], ["light", "☀︎", "chiaro"], ["dark", "☾", "scuro"]];
   function applyTema(t) {
@@ -1434,6 +1509,12 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const { data, error } = await sb.rpc("is_membro");
     if (error && isNetErr(error)) membro = lsGet("garage-membro", false);
     else { membro = error ? false : !!data; lsSet("garage-membro", membro); }
+    if (membro) {
+      const r = await sb.rpc("mio_ruolo");
+      if (r.error && isNetErr(r.error)) { const c = lsGet("garage-ruolo", {}); ruolo = c.ruolo || null; miaSede = c.sede || null; }
+      else { ruolo = r.data?.ruolo || null; miaSede = r.data?.sede || null; lsSet("garage-ruolo", { ruolo, sede: miaSede }); }
+      if (!ruolo) membro = false;
+    }
     if (inviteCode && membro) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
     return membro;
   }
@@ -1461,13 +1542,13 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     sb.auth.onAuthStateChange((ev, s) => {
       const was = !!session; session = s;
       if (ev === "PASSWORD_RECOVERY") { recovery = true; render(); return; }
-      if (!s) { membro = null; try { localStorage.removeItem(CACHE_KEY); localStorage.removeItem("garage-membro"); } catch (e) {} if (channel) { sb.removeChannel(channel); channel = null; } COLS.forEach(c => S[c] = []); loaded.clear(); render(); }
+      if (!s) { membro = null; ruolo = null; miaSede = null; try { localStorage.removeItem("garage-ruolo"); } catch (e) {} try { localStorage.removeItem(CACHE_KEY); localStorage.removeItem("garage-membro"); } catch (e) {} if (channel) { sb.removeChannel(channel); channel = null; } COLS.forEach(c => S[c] = []); loaded.clear(); render(); }
       else if (!was && !recovery) loadAll();
     });
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.11.29-c";
+  const APP_VERSION = "2026.12.01-a";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });

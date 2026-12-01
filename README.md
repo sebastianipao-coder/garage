@@ -43,3 +43,10 @@ Quando registri un intervento puoi indicare i ricambi usati (dal magazzino) e le
 ## Check mensile
 
 Sezione **Check** (per ora per il punto vendita BO): stessa tabella del foglio cartaceo (numero moto, km, targa, ultimo tagliando, controlli Sì/No, altre problematiche). Al salvataggio aggiorna km e ultimo tagliando della moto; ogni "No" diventa un problema aperto ("Da sistemare") e parte una notifica a chi ha le notifiche attive. Con "Risolvi" si registra l'intervento (anche con ricambi) e il problema si chiude. Per aggiungere altri punti vendita: costante `CHECK_SEDI` in `index.html`.
+
+## Ruoli
+
+- **Amministratore**: vede e modifica tutto, gestisce utenti e inviti (pulsante "Utenti").
+- **Gestore di punto vendita** (BO, EP, PE, RU, SB): vede solo le moto del suo punto vendita (in lettura) e fa i check. I permessi sono applicati nel database (RLS), non solo nell'app.
+- **Famiglia / Nessun accesso**: account senza accesso ai dati.
+Ogni punto vendita ha il suo link di invito (sezione Utenti). Migrazione: `ruoli.sql`.
