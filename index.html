@@ -473,7 +473,9 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     render();
   }
   async function fetchTable(c) {
-    const { data, error } = await sb.from(c).select("id,data").order("created_at");
+    // i gestori leggono moto e check da una funzione che toglie i problemi (li vedono solo admin e meccanico)
+    const gest = !isAdmin() && (c === "moto" || c === "controlli");
+    const { data, error } = gest ? await sb.rpc("gestore_dati", { p_tab: c }) : await sb.from(c).select("id,data").order("created_at");
     if (error) throw error;
     S[c] = data.map(r => ({ id: r.id, ...(r.data || {}) }));
     outbox.forEach(op => { if (op.c === c) applyLocal(op); else if (op.kind === "rpc") (op.local || []).filter(l => l.c === c).forEach(applyLocal); });
@@ -694,7 +696,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const m = getMoto(draft.motoId);
     const fatti = motos.filter(x => checkDelMese(x.id)).length;
     const gia = checkDelMese(m.id);
-    const chips = motos.map(x => { const c = checkDelMese(x.id), np = (x.problemi || []).length;
+    const chips = motos.map(x => { const c = checkDelMese(x.id), np = isAdmin() ? (x.problemi || []).length : 0;
       return `<button class="ck-chip${c ? " done" : ""}${np ? " prob" : ""}${x.id === m.id ? " sel" : ""}" data-act="ckMoto" data-id="${esc(x.id)}"><span class="n">N. ${esc(x.numero ?? "–")}</span><b>${esc(x.modello || motoName(x))}</b><small>${np ? np + (np === 1 ? " problema" : " problemi") : c ? "Fatto il " + esc(fmtD(c.data).replace(/ \d{4}$/, "")) : "Da fare"}</small></button>`; }).join("");
     const opt = motos.map(x => `<option value="${esc(x.id)}"${x.id === m.id ? " selected" : ""}>N. ${esc(x.numero ?? "–")} · ${esc(x.modello || motoName(x))}</option>`).join("");
     const rows = VOCI_CHECK.map(([k, l, q]) => { const v = draft.voci[k];
@@ -781,7 +783,9 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       upd.aggiornato = stamp();
       const { id: _mid, ...mRest } = getMoto(m.id) || m;
       await run({ kind: "rpc", fn: "salva_check", args: { p_moto: m.id, p_controllo: { ...cData, id: cid }, p_moto_upd: upd },
-        local: [{ kind: "insert", c: "controlli", id: cid, data: cData }, { kind: "update", c: "moto", id: m.id, data: { ...mRest, ...upd, nuoviProblemi: undefined, problemi: aperti } }] });
+        local: isAdmin()
+          ? [{ kind: "insert", c: "controlli", id: cid, data: cData }, { kind: "update", c: "moto", id: m.id, data: { ...mRest, ...upd, nuoviProblemi: undefined, problemi: aperti } }]
+          : [{ kind: "insert", c: "controlli", id: cid, data: { ...cData, problemi: undefined, voci: undefined, note: undefined, altre: undefined } }, { kind: "update", c: "moto", id: m.id, data: { ...mRest, ...upd, nuoviProblemi: undefined } }] });
       if (nuoviProb.length && navigator.onLine && session) {
         fetch(window.GARAGE_CONFIG.SUPABASE_URL + "/functions/v1/notifiche", { method: "POST", headers: { Authorization: "Bearer " + session.access_token, apikey: window.GARAGE_CONFIG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
           body: JSON.stringify({ alert: { title: `Problemi su N. ${m.numero ?? "–"} ${motoName(m)} (${ckSede})`, body: nuoviProb.map(p => p.voce + (p.nota ? ": " + p.nota : "")).join("\n") } }) }).catch(() => {});
@@ -925,10 +929,9 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       </div>
       <div class="scrow">${scadOf(m).map(([k, t]) => m[k] ? `<span class="pill ${stato(m[k]).lvl}">${t}: ${esc(stato(m[k]).txt)}</span>` : "").join("")}</div>
     </div>
-    ${(m.problemi || []).length ? `<div class="section"><div class="section-h"><h3>Problemi aperti</h3></div><div class="list">${m.problemi.map(p => `<div class="row row-doc"><div><b style="color:var(--bad)">${esc(p.voce)}</b>${p.nota ? " · " + esc(p.nota) : ""}<div class="meta">Segnalato il ${esc(fmtD(p.data))}</div></div><div></div></div>`).join("")}</div></div>` : ""}
     <div class="section">
       <div class="section-h"><h3>Check mensili</h3><button class="btn sm" data-act="ckMoto" data-id="${esc(m.id)}">Fai il check</button></div>
-      <div class="list">${cs.length ? cs.slice(0, 12).map(c => `<div class="row row-doc"><div><b>${esc(fmtD(c.data))}</b>${c.km != null ? " · " + fmtN(c.km) + " km" : ""}<div class="meta">${(c.problemi || []).length ? `<span style="color:var(--bad)">Problemi: ${c.problemi.map(esc).join(", ")}</span>` : "Tutto OK"}${c.chi ? " · " + esc(c.chi) : ""}</div></div><div></div></div>`).join("") : `<div class="empty">Nessun check registrato.</div>`}</div>
+      <div class="list">${cs.length ? cs.slice(0, 12).map(c => `<div class="row row-doc"><div><b>${esc(fmtD(c.data))}</b>${c.km != null ? " · " + fmtN(c.km) + " km" : ""}<div class="meta">Check fatto${c.chi ? " da " + esc(c.chi) : ""}</div></div><div></div></div>`).join("") : `<div class="empty">Nessun check registrato.</div>`}</div>
     </div>`;
   }
   function vMotoDetail(m) {
@@ -1557,7 +1560,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.12.01-c";
+  const APP_VERSION = "2026.12.01-d";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });

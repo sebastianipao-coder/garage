@@ -169,3 +169,25 @@ insert into private.utenti_categoria (user_id, categoria)
 
 select u.email, coalesce(m.ruolo, c.categoria, 'nessuno') as ruolo, m.sede
   from auth.users u left join public.membri m on m.user_id = u.id left join private.utenti_categoria c on c.user_id = u.id order by u.created_at;
+
+-- I problemi aperti li vedono solo amministratori (e in futuro il meccanico):
+-- i gestori leggono moto e check da gestore_dati(), che toglie problemi, risposte e note.
+drop policy if exists gestore_lettura on public.moto;
+drop policy if exists gestore_lettura on public.controlli;
+create or replace function public.gestore_dati(p_tab text)
+returns table(id uuid, data jsonb)
+language plpgsql stable security definer set search_path to '' as $$
+declare v_sede text := public.mia_sede();
+begin
+  if public.is_admin() then raise exception 'usa le tabelle'; end if;
+  if v_sede is null then return; end if;
+  if p_tab = 'moto' then
+    return query select m.id, m.data - 'problemi' from public.moto m where m.data->>'sede' = v_sede order by m.created_at;
+  elsif p_tab = 'controlli' then
+    return query select c.id, c.data - 'problemi' - 'voci' - 'note' - 'altre' from public.controlli c where c.data->>'sede' = v_sede order by c.created_at;
+  else
+    raise exception 'tabella non valida';
+  end if;
+end $$;
+revoke all on function public.gestore_dati(text) from public, anon;
+grant execute on function public.gestore_dati(text) to authenticated;
