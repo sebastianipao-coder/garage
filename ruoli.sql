@@ -109,6 +109,7 @@ begin
   if not public.is_admin() then raise exception 'non autorizzato'; end if;
   return query select u.id, u.email::text, u.last_sign_in_at, coalesce(m.ruolo, c.categoria), m.sede
     from auth.users u left join public.membri m on m.user_id = u.id left join private.utenti_categoria c on c.user_id = u.id
+    where not (m.user_id is null and c.categoria = 'famiglia')
     order by u.created_at;
 end $$;
 create or replace function public.imposta_ruolo(p_user uuid, p_ruolo text, p_sede text) returns void
