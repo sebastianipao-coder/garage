@@ -315,3 +315,14 @@ begin
     if p_ruolo = 'famiglia' then insert into private.utenti_categoria (user_id, categoria) values (p_user, 'famiglia') on conflict do nothing; end if;
   end if;
 end $$;
+
+-- NOTIFICHE PERMESSI: chi si registra senza invito → avviso agli amministratori di "Le mie app"
+create or replace function public.push_iscrizioni_hub()
+returns table(endpoint text, sub jsonb) language sql stable security definer set search_path to '' as $$
+  select p.endpoint, p.sub from private.push_iscrizioni p
+  join private.hub_permessi h on h.user_id = p.user_id and h.admin and h.approvato;
+$$;
+revoke all on function public.push_iscrizioni_hub() from public, anon, authenticated;
+grant execute on function public.push_iscrizioni_hub() to service_role;
+-- private.nuovo_utente(): se non c'è invito chiama net.http_post verso /functions/v1/notifiche
+-- con { nuovoUtente: { email } } e l'intestazione x-cron-secret (letta da private.push_config).

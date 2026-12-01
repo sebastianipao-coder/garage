@@ -1,7 +1,8 @@
 // Garage: invia le notifiche push delle scadenze (7 giorni prima).
 // Chiamato ogni mattina dal controllo automatico (pg_cron) con l'intestazione x-cron-secret,
 // oppure dall'app con { test: true } per una notifica di prova al solo utente collegato,
-// oppure dall'app con { alert: { title, body } } quando un check segnala problemi (a tutti i dispositivi iscritti).
+// oppure dall'app con { alert: { title, body, url } } quando un check segnala problemi o l'officina avvisa (agli amministratori),
+// oppure dal database con { nuovoUtente: { email } } quando qualcuno si registra ed è in attesa (agli amministratori di "Le mie app").
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -31,7 +32,14 @@ Deno.serve(async (req) => {
     if (!mem) return json({ error: "non autorizzato" }, 401);
     const r = await db.rpc("push_iscrizioni", { uid: null });
     subs = r.data || [];
-    payload = { title: String(body.alert.title || "Garage").slice(0, 90), body: String(body.alert.body || "").slice(0, 400), tag: `garage-alert-${Date.now()}` };
+    const url = ["./#moto", "./#check", "./#officina", "/"].includes(body.alert.url) ? body.alert.url : "./#moto";
+    payload = { title: String(body.alert.title || "Garage").slice(0, 90), body: String(body.alert.body || "").slice(0, 400), tag: `garage-alert-${Date.now()}`, url };
+  } else if (body.nuovoUtente) {
+    if (req.headers.get("x-cron-secret") !== cfg.cron_secret) return json({ error: "non autorizzato" }, 401);
+    const r = await db.rpc("push_iscrizioni_hub");
+    subs = r.data || [];
+    const email = String(body.nuovoUtente.email || "Una persona").slice(0, 120);
+    payload = { title: "Nuova richiesta di accesso", body: `${email} si è registrato ed è in attesa. Aprilo in Permessi per accettarlo e scegliere le app.`, tag: `hub-attesa-${Date.now()}`, url: "/" };
   } else if (body.test) {
     const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = await db.auth.getUser(jwt);

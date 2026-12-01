@@ -1132,10 +1132,10 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     await ricaricaOfficina();
     return data;
   }
-  function avvisaAdmin(title, body) {
+  function avvisaAdmin(title, body, url = "./#officina") {
     if (!session || !navigator.onLine) return;
     fetch(window.GARAGE_CONFIG.SUPABASE_URL + "/functions/v1/notifiche", { method: "POST", headers: { Authorization: "Bearer " + session.access_token, apikey: window.GARAGE_CONFIG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ alert: { title, body } }) }).catch(() => {});
+      body: JSON.stringify({ alert: { title, body, url } }) }).catch(() => {});
   }
   // pezzi suggeriti: confronto il problema con lo storico delle riparazioni (stesse parole, stesso modello)
   const STOP = new Set("della delle dello degli dalla dalle nella nelle sulla sono anche come dopo prima fatto fare fatta problema problemi sostituito sostituita sostituzione cambio cambiato officina risolto check moto quando sempre tutto tutti altre altro".split(" "));
@@ -1804,7 +1804,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.12.01-e";
+  const APP_VERSION = "2026.12.01-f";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });
