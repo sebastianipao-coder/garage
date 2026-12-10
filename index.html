@@ -1146,7 +1146,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   function vRicambi() {
     const tot = S.ricambi.reduce((a, r) => a + (Number(r.quantita) || 0) * (Number(r.prezzo) || 0), 0);
     const pezzi = S.ricambi.reduce((a, r) => a + (Number(r.quantita) || 0), 0);
-    if (!S.ricambi.length) return `<div class="card empty-big"><h2>Magazzino vuoto</h2><p>Registra i ricambi con codice, quantità, prezzo e fornitore: il valore del magazzino si calcola da solo.</p>${addBtn("addRc", "Aggiungi ricambio")}</div>`;
+    if (!S.ricambi.length) return `<div class="card empty-big"><h2>Magazzino vuoto</h2><p>Registra i ricambi nuovi con codice, quantità, prezzo e fornitore, e i pezzi usati recuperati dalle moto: il valore del magazzino si calcola da solo.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${addBtn("addRc", "Ricambio nuovo")}${W() ? `<button class="btn" data-act="addUsato">+ Pezzo usato</button>` : ""}</div></div>`;
     const ql = q.toLowerCase();
     let list = S.ricambi.filter(r => (rcF === "tutti" || (rcF === "usati") === !!r.usato) && (!ql || [r.nome, r.descrizione, r.codice, r.fornitore, r.note, r.provenienza, r.usato ? "usato" : ""].some(x => String(x || "").toLowerCase().includes(ql))));
     const nUs = S.ricambi.filter(r => r.usato).reduce((a, r) => a + (Number(r.quantita) || 0), 0);
@@ -1928,7 +1928,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.12.10-c";
+  const APP_VERSION = "2026.12.10-d";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });
