@@ -348,7 +348,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   let mq = "", fSede = "tutte", fStato = "attive", fChiavi = "tutte";
   const STATI = ["Attiva", "In officina", "Ferma", "Venduta", "Demolita"];
   const isAttiva = (m) => !["Venduta", "Demolita"].includes(m.stato);
-  let view = "moto", motoId = null, q = "", rcSort = "descrizione", repYear = "tutti";
+  let view = "moto", motoId = null, q = "", rcSort = "descrizione", repYear = "tutti", rcF = "tutti";
 
   const TIPI_INT = ["Assicurazione", "Bollo", "Revisione", "Tagliando", "Cambio olio", "Gomme", "Catena / trasmissione", "Freni", "Batteria", "Riparazione", "Accessori", "Altro"];
   const TIPI_SC = ["Assicurazione", "Bollo", "Revisione", "Tagliando", "Altro"];
@@ -366,7 +366,9 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   const num = (v) => (v === "" || v == null || isNaN(Number(v))) ? null : Number(v);
   const motoName = (m) => m ? `${m.marca || ""} ${m.modello || ""}`.trim() || "Moto senza nome" : "Moto eliminata";
   const getMoto = (id) => S.moto.find(m => m.id === id);
-  const rcName = (r) => (r && (r.nome || r.descrizione)) || "Ricambio senza nome";
+  const rcBase = (r) => (r && (r.nome || r.descrizione)) || "Ricambio senza nome";
+  const rcName = (r) => rcBase(r) + (r && r.usato ? " (usato)" : "");
+  const motoLbl = (m) => `${m.numero != null ? "N. " + m.numero + " " : ""}${motoName(m)}`;
   const getRc = (id) => S.ricambi.find(r => r.id === id);
   const nextNum = () => S.moto.reduce((a, m) => Math.max(a, Number(m.numero) || 0), 0) + 1;
   const numTag = (m) => m && m.numero != null ? `<span class="nr">N. ${esc(m.numero)}</span>` : "";
@@ -837,18 +839,38 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     await run({ kind: "rpc", fn: "chiudi_problema", args: { p_moto: motoId, p_pid: pid },
       local: [{ kind: "update", c: "moto", id: motoId, data: { ...rest, problemi: (m.problemi || []).filter(p => p.id !== pid) } }] });
   }
-  function formRc(r) {
+  const CONDIZ = ["Nuovo", "Usato · buono", "Usato · da revisionare"];
+  function formRc(r, usatoDef = false) {
+    const usato = r ? !!r.usato : usatoDef;
+    const motos = [...S.moto].sort(byNum);
+    const provOpt = ["Nessuna / non so", ...motos.map(m => motoLbl(m) + (m.stato === "Demolita" ? " (demolita)" : ""))];
+    const provCur = r?.provenienzaId ? motos.find(m => m.id === r.provenienzaId) : null;
     openForm({
-      title: r ? "Modifica ricambio" : "Nuovo ricambio",
+      title: r ? "Modifica ricambio" : usato ? "Nuovo pezzo usato" : "Nuovo ricambio",
       fields: [
-        { id: "nome", label: "Nome del ricambio", required: true, full: true, value: r?.nome ?? r?.descrizione, hint: "Scrivi il nome che vuoi, es. Filtro olio Vespa 125" },
+        { id: "nome", label: "Nome del ricambio", required: true, full: true, value: r ? rcBase(r) : "", list: [...new Set(S.ricambi.map(rcBase))].sort(), hint: "Scrivi il nome che vuoi, es. Filtro olio Vespa 125" },
+        { id: "condizione", label: "Condizione", type: "select", options: CONDIZ, value: !usato ? "Nuovo" : r?.condizione === "Da revisionare" ? CONDIZ[2] : CONDIZ[1] },
+        { id: "prov", label: "Recuperato dalla moto", type: "select", options: provOpt, value: provCur ? provOpt[motos.indexOf(provCur) + 1] : provOpt[0], hint: "Solo per i pezzi usati" },
         { id: "codice", label: "Codice", value: r?.codice },
         { id: "fornitore", label: "Fornitore", value: r?.fornitore, list: [...new Set(S.ricambi.map(x => x.fornitore).filter(Boolean))] },
         { id: "quantita", label: "Quantità", type: "number", required: true, value: r?.quantita ?? 1 },
-        { id: "prezzo", label: "Prezzo unitario (€)", type: "number", step: "0.01", value: r?.prezzo },
+        { id: "prezzo", label: usato ? "Valore stimato cad. (€)" : "Prezzo unitario (€)", type: "number", step: "0.01", value: r?.prezzo, hint: "Per gli usati è facoltativo: serve solo al valore del magazzino" },
         { id: "note", label: "Note", type: "textarea", full: true, value: r?.note },
       ],
-      onSubmit: async (v) => { await save("ricambi", r?.id, { ...v, descrizione: v.nome }); toast(r ? "Ricambio aggiornato" : "Ricambio aggiunto"); },
+      onSubmit: async (v) => {
+        const isU = v.condizione !== "Nuovo";
+        const pi = provOpt.indexOf(v.prov);
+        const pm = pi > 0 ? motos[pi - 1] : null;
+        const data = { nome: v.nome, descrizione: v.nome, codice: v.codice, fornitore: v.fornitore, quantita: v.quantita, prezzo: v.prezzo, note: v.note,
+          usato: isU, condizione: isU ? (v.condizione === CONDIZ[2] ? "Da revisionare" : "Buono") : null,
+          provenienzaId: isU && pm ? pm.id : null, provenienza: isU && pm ? motoLbl(pm) : null };
+        if (!r && isU) {
+          // stesso pezzo usato già in magazzino, stessa condizione e stessa moto: aumento la quantità invece di creare un doppione
+          const ex = S.ricambi.find(x => x.usato && rcBase(x).toLowerCase() === v.nome.toLowerCase() && (x.condizione || "Buono") === data.condizione && (x.provenienzaId || null) === data.provenienzaId);
+          if (ex) { const { id: _e, ...rr } = ex; await run({ kind: "rpc", fn: "muovi_ricambio", args: { p_id: ex.id, p_delta: Number(v.quantita) || 0 }, local: [{ kind: "update", c: "ricambi", id: ex.id, data: { ...rr, quantita: (Number(ex.quantita) || 0) + (Number(v.quantita) || 0) } }] }); toast("Quantità aumentata sul pezzo usato già presente"); return; }
+        }
+        await save("ricambi", r?.id, data); toast(r ? "Ricambio aggiornato" : isU ? "Pezzo usato aggiunto" : "Ricambio aggiunto");
+      },
     });
   }
   function uploadDoc(motoIdX) {
@@ -1044,7 +1066,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
         <div><span>Demolitore</span><b>${esc(d.demolitore || "–")}</b></div>
         <div><span>Pezzi recuperati</span><b class="num">${fmtN(pz.reduce((a, x) => a + (Number(x.qta) || 0), 0))}</b></div>
       </div>
-      ${pz.length ? `<div class="list" style="margin-top:10px">${pz.map(x => `<div class="row" style="grid-template-columns:1fr auto"><div><b>${esc(x.nome)}</b>${x.nuovo ? ` <span class="tag">nuovo in magazzino</span>` : ""}</div><div class="num">×${esc(x.qta)}</div></div>`).join("")}</div>` : `<p class="sub" style="margin:10px 0 0;color:var(--muted)">Nessun pezzo recuperato registrato.</p>`}
+      ${pz.length ? `<div class="list" style="margin-top:10px">${pz.map(x => `<div class="row" style="grid-template-columns:1fr auto"><div><b>${esc(x.nome)}</b>${x.nuovo ? ` <span class="tag">usato in magazzino</span>` : ""}</div><div class="num">×${esc(x.qta)}</div></div>`).join("")}</div>` : `<p class="sub" style="margin:10px 0 0;color:var(--muted)">Nessun pezzo recuperato registrato.</p>`}
       </div></div>`;
   }
   function vDemolite() {
@@ -1068,7 +1090,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const gia = m.stato === "Demolita";
     const d = m.demolizione || {};
     const demolitori = [...new Set(S.moto.map(x => x.demolizione?.demolitore).filter(Boolean))].sort();
-    const nomiRc = [...new Set(S.ricambi.map(rcName))].sort();
+    const nomiRc = [...new Set(S.ricambi.map(rcBase))].sort();
     const riga = () => `<div class="dem-pz" style="display:grid;grid-template-columns:1fr 72px auto;gap:8px;align-items:center"><input data-pn list="dem_rc" placeholder="Pezzo (scegli o scrivi)"><input data-pq type="number" inputmode="decimal" min="1" value="1"><button type="button" class="btn sm ghost" data-pdel aria-label="Togli">✕</button></div>`;
     openForm({
       title: `${gia ? "Demolizione" : "Demolisci"} · ${m.numero != null ? "N. " + m.numero + " " : ""}${motoName(m)}`,
@@ -1077,24 +1099,25 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
         { id: "data", label: "Data demolizione", type: "date", required: true, value: d.data || today() },
         { id: "demolitore", label: "Demolitore", value: d.demolitore, list: demolitori, hint: "A chi l'hai portata" },
         { id: "pezzi", label: gia && (d.pezzi || []).length ? "Altri pezzi recuperati" : "Pezzi recuperati", type: "custom", full: true,
-          html: () => `${gia && (d.pezzi || []).length ? `<span class="hint" style="margin-bottom:6px">Già registrati: ${(d.pezzi || []).map(x => esc(x.nome) + " ×" + esc(x.qta)).join(", ")}</span>` : ""}<div id="dem_rows" style="display:flex;flex-direction:column;gap:8px"></div><datalist id="dem_rc">${nomiRc.map(n => `<option value="${esc(n)}"></option>`).join("")}</datalist><button type="button" class="btn sm" id="dem_add" style="margin-top:8px;align-self:flex-start">+ Aggiungi pezzo</button><span class="hint">I pezzi vengono caricati nel magazzino ricambi: se il nome esiste aumenta la quantità, altrimenti si crea un nuovo ricambio.</span>`,
+          html: () => `${gia && (d.pezzi || []).length ? `<span class="hint" style="margin-bottom:6px">Già registrati: ${(d.pezzi || []).map(x => esc(x.nome) + " ×" + esc(x.qta)).join(", ")}</span>` : ""}<div id="dem_rows" style="display:flex;flex-direction:column;gap:8px"></div><datalist id="dem_rc">${nomiRc.map(n => `<option value="${esc(n)}"></option>`).join("")}</datalist><button type="button" class="btn sm" id="dem_add" style="margin-top:8px;align-self:flex-start">+ Aggiungi pezzo</button><span class="hint">Vanno nel magazzino come pezzi usati, con scritto da quale moto arrivano.</span>`,
           mount: () => { const box = $("#dem_rows"); const add = () => box.insertAdjacentHTML("beforeend", riga()); $("#dem_add").onclick = add; box.addEventListener("click", e => { if (e.target.closest("[data-pdel]")) e.target.closest(".dem-pz").remove(); }); },
           read: () => [...document.querySelectorAll("#dem_rows .dem-pz")].map(r => ({ nome: r.querySelector("[data-pn]").value.trim(), qta: Math.round(num(r.querySelector("[data-pq]").value) || 0) })).filter(x => x.nome && x.qta > 0) },
       ],
       onSubmit: async (v) => {
         const cur = getMoto(m.id); if (!cur) return;
-        const sigla = `N. ${cur.numero ?? "?"} ${motoName(cur)}`;
+        const sigla = motoLbl(cur);
         const nuovi = [];
         for (const p of v.pezzi) {
           const key = p.nome.toLowerCase();
-          const r = S.ricambi.find(x => rcName(x).toLowerCase() === key);
+          const r = S.ricambi.find(x => x.usato && rcBase(x).toLowerCase() === key && (x.condizione || "Buono") === "Buono" && x.provenienzaId === cur.id);
           if (r) {
             const { id: _r, ...rr } = r; // carico come differenza: non sovrascrive la quantità
             await run({ kind: "rpc", fn: "muovi_ricambio", args: { p_id: r.id, p_delta: p.qta }, local: [{ kind: "update", c: "ricambi", id: r.id, data: { ...rr, quantita: (Number(r.quantita) || 0) + p.qta } }] });
-            nuovi.push({ ricambioId: r.id, nome: rcName(r), qta: p.qta });
+            nuovi.push({ ricambioId: r.id, nome: rcBase(r), qta: p.qta });
           } else {
             const rid = newId();
-            await run({ kind: "insert", c: "ricambi", id: rid, data: { nome: p.nome, descrizione: p.nome, quantita: p.qta, note: `Recuperato dalla demolizione di ${sigla}`, creato: stamp() } });
+            const base = S.ricambi.find(x => !x.usato && rcBase(x).toLowerCase() === key);
+            await run({ kind: "insert", c: "ricambi", id: rid, data: { nome: p.nome, descrizione: p.nome, codice: base?.codice || "", quantita: p.qta, usato: true, condizione: "Buono", provenienzaId: cur.id, provenienza: sigla, note: "Recuperato dalla demolizione", creato: stamp() } });
             nuovi.push({ ricambioId: rid, nome: p.nome, qta: p.qta, nuovo: true });
           }
         }
@@ -1125,7 +1148,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const pezzi = S.ricambi.reduce((a, r) => a + (Number(r.quantita) || 0), 0);
     if (!S.ricambi.length) return `<div class="card empty-big"><h2>Magazzino vuoto</h2><p>Registra i ricambi con codice, quantità, prezzo e fornitore: il valore del magazzino si calcola da solo.</p>${addBtn("addRc", "Aggiungi ricambio")}</div>`;
     const ql = q.toLowerCase();
-    let list = S.ricambi.filter(r => !ql || [r.nome, r.descrizione, r.codice, r.fornitore, r.note].some(x => String(x || "").toLowerCase().includes(ql)));
+    let list = S.ricambi.filter(r => (rcF === "tutti" || (rcF === "usati") === !!r.usato) && (!ql || [r.nome, r.descrizione, r.codice, r.fornitore, r.note, r.provenienza, r.usato ? "usato" : ""].some(x => String(x || "").toLowerCase().includes(ql))));
+    const nUs = S.ricambi.filter(r => r.usato).reduce((a, r) => a + (Number(r.quantita) || 0), 0);
     const val = r => (Number(r.quantita) || 0) * (Number(r.prezzo) || 0);
     const sorters = { descrizione: (a, b) => rcName(a).localeCompare(rcName(b)), quantita: (a, b) => (a.quantita || 0) - (b.quantita || 0), valore: (a, b) => val(b) - val(a), fornitore: (a, b) => String(a.fornitore || "").localeCompare(String(b.fornitore || "")) };
     list.sort(sorters[rcSort]);
@@ -1133,21 +1157,23 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       <div class="card tile"><span>Valore magazzino</span><b>${fmtE(tot)}</b></div>
       <div class="card tile"><span>Articoli</span><b>${fmtN(S.ricambi.length)}</b></div>
       <div class="card tile"><span>Pezzi totali</span><b>${fmtN(pezzi)}</b></div>
+      <div class="card tile"><span>Di cui usati</span><b>${fmtN(nUs)}</b></div>
     </div>
+    <div class="seg" role="group" aria-label="Filtra ricambi" style="align-self:flex-start">${[["tutti", "Tutti"], ["nuovi", "Nuovi"], ["usati", "Usati"]].map(([k, l]) => `<button type="button" data-act="rcF" data-id="${k}" class="${k === rcF ? "on" : ""}" style="${k === rcF ? "background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)" : ""}">${l}</button>`).join("")}</div>
     <div class="bar">
       <input class="grow" type="search" id="q" placeholder="Cerca per nome, codice o fornitore" value="${esc(q)}" aria-label="Cerca ricambi">
       <select id="rcsort" aria-label="Ordina">
         ${[["descrizione", "Ordina: nome"], ["valore", "Ordina: valore"], ["quantita", "Ordina: quantità"], ["fornitore", "Ordina: fornitore"]].map(([k, l]) => `<option value="${k}"${k === rcSort ? " selected" : ""}>${l}</option>`).join("")}
       </select>
-      ${addBtn("addRc", "Ricambio")}
+      ${addBtn("addRc", "Ricambio")}${W() ? `<button class="btn" data-act="addUsato">+ Pezzo usato</button>` : ""}
     </div>
     <div class="section"><div class="list" id="rclist">${list.length ? list.map(r => `<div class="row row-rc">
-      <div><b>${esc(rcName(r))}</b><div class="meta">${[r.codice ? "Cod. " + r.codice : "", r.fornitore].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</div>${r.note ? `<div class="meta">${esc(r.note)}</div>` : ""}</div>
+      <div><b>${esc(rcBase(r))}</b>${r.usato ? ` <span class="tag"${r.condizione === "Da revisionare" ? ' style="background:var(--warn-soft, rgba(255,159,10,.15));color:var(--warn, #ff9f0a)"' : ""}>${r.condizione === "Da revisionare" ? "Usato · da revisionare" : "Usato"}</span>` : ""}<div class="meta">${[r.provenienza ? "Da " + r.provenienza : "", r.codice ? "Cod. " + r.codice : "", r.fornitore].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</div>${r.note ? `<div class="meta">${esc(r.note)}</div>` : ""}</div>
       <div class="c-q">${W() ? `<div class="qty"><button data-act="qMinus" data-id="${esc(r.id)}" aria-label="Diminuisci">−</button><span>${fmtN(r.quantita)}</span><button data-act="qPlus" data-id="${esc(r.id)}" aria-label="Aumenta">+</button></div>` : `<span class="num">${fmtN(r.quantita)} pz</span>`}</div>
-      <div class="c-p num meta">${r.prezzo != null ? fmtE(r.prezzo) + " cad." : "–"}</div>
+      <div class="c-p num meta">${r.prezzo != null ? fmtE(r.prezzo) + (r.usato ? " stimato" : " cad.") : "–"}</div>
       <div class="num" style="font-weight:600;text-align:right">${fmtE(val(r))}</div>
       <div class="acts">${W() ? `<button class="btn sm ghost" data-act="editRc" data-id="${esc(r.id)}">Modifica</button><button class="btn sm ghost danger" data-act="delRc" data-id="${esc(r.id)}">Elimina</button>` : ""}</div>
-    </div>`).join("") : `<div class="empty">Nessun ricambio corrisponde a "${esc(q)}".</div>`}</div></div>`;
+    </div>`).join("") : `<div class="empty">${q ? `Nessun ricambio corrisponde a "${esc(q)}".` : rcF === "usati" ? "Nessun pezzo usato in magazzino. Aggiungili con + Pezzo usato o quando demolisci una moto." : "Nessun ricambio."}</div>`}</div></div>`;
   }
 
   function vReport() {
@@ -1472,6 +1498,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     calendario: () => openCalendario(),
     delDoc: (id) => openConfirm("Eliminare questo documento?", "Elimina", async () => { const d = S.documenti.find(x => x.id === id); await removeFile(d); await del("documenti", id); toast("Documento eliminato"); }),
     addRc: () => formRc(),
+    addUsato: () => formRc(null, true),
+    rcF: (k) => { rcF = k; render(); },
     editRc: (id) => formRc(S.ricambi.find(x => x.id === id)),
     delRc: (id) => openConfirm("Eliminare questo ricambio?", "Elimina", async () => { await del("ricambi", id); toast("Ricambio eliminato"); }),
     qPlus: (id, el) => bumpQty(id, 1, el),
@@ -1900,7 +1928,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.12.10-b";
+  const APP_VERSION = "2026.12.10-c";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });
