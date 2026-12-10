@@ -992,14 +992,14 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
         <div><span>Km attuali</span><b class="num">${m.km != null ? fmtN(m.km) : "–"}</b></div>
         <div><span>Spesa totale</span><b class="num">${fmtE(tot)}</b></div>
       </div>
-      <div class="kv" style="align-items:flex-end">${scadOf(m).map(([k, t]) => `<div><span>${t}</span><b>${m[k] ? esc(fmtD(m[k])) : "–"}</b>${m[k] ? `<span class="pill ${stato(m[k]).lvl}" style="margin-top:4px;align-self:flex-start">${esc(stato(m[k]).txt)}</span>${W() ? `<button class="back" style="font-size:14px;margin-top:4px;align-self:flex-start" data-act="renew" data-id="${esc(m.id)}" data-key="${k}">Rinnova</button>` : ""}` : (W() ? `<button class="back" style="font-size:14px;margin-top:2px" data-act="editMoto" data-id="${esc(m.id)}">Inserisci data</button>` : "")}</div>`).join("")}${m.bolloEsente ? `<div><span>Bollo</span><b>Esente</b></div>` : ""}${scadOf(m).some(([k]) => m[k]) ? `<div><button class="btn sm" data-act="icsMoto" data-id="${esc(m.id)}">Aggiungi al calendario</button></div>` : ""}</div>
+      ${dem ? "" : `<div class="kv" style="align-items:flex-end">${scadOf(m).map(([k, t]) => `<div><span>${t}</span><b>${m[k] ? esc(fmtD(m[k])) : "–"}</b>${m[k] ? `<span class="pill ${stato(m[k]).lvl}" style="margin-top:4px;align-self:flex-start">${esc(stato(m[k]).txt)}</span>${W() ? `<button class="back" style="font-size:14px;margin-top:4px;align-self:flex-start" data-act="renew" data-id="${esc(m.id)}" data-key="${k}">Rinnova</button>` : ""}` : (W() ? `<button class="back" style="font-size:14px;margin-top:2px" data-act="editMoto" data-id="${esc(m.id)}">Inserisci data</button>` : "")}</div>`).join("")}${m.bolloEsente ? `<div><span>Bollo</span><b>Esente</b></div>` : ""}${scadOf(m).some(([k]) => m[k]) ? `<div><button class="btn sm" data-act="icsMoto" data-id="${esc(m.id)}">Aggiungi al calendario</button></div>` : ""}</div>`}
       ${m.note ? `<div style="color:var(--muted);white-space:pre-wrap">${esc(m.note)}</div>` : ""}
     </div>
     ${dem ? boxDemolizione(m) : ""}
 
 
     ${m.officinaId ? (() => { const j = S.officina.find(x => x.id === m.officinaId); return `<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>In officina${j ? " · " + esc(STATI_OFF[j.stato] || j.stato) : ""}</span><button class="btn sm" data-act="openOffMoto" data-id="${esc(m.id)}">Apri il lavoro</button></div>`; })() : ""}
-    ${(m.problemi || []).length || W() ? `<div class="section"><div class="section-h"><h3>Problemi aperti</h3>${W() ? `<button class="btn sm" data-act="mandaOff" data-id="${esc(m.id)}">${m.officinaId ? "Aggiungi al lavoro in officina" : "Manda in officina"}</button>` : ""}</div><div class="list">${(m.problemi || []).length ? "" : `<div class="empty">Nessun problema aperto.</div>`}${(m.problemi || []).map(p => `<div class="row row-doc"><div><b style="color:var(--bad)">${esc(p.voce)}</b>${p.nota ? " · " + esc(p.nota) : ""}<div class="meta">Segnalato il ${esc(fmtD(p.data))}${p.chi ? " da " + esc(p.chi) : ""}</div></div><div class="acts">${W() ? `<button class="btn sm" data-act="risolvi" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Risolvi</button><button class="btn sm ghost" data-act="chiudiProb" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Chiudi</button>` : ""}</div></div>`).join("")}</div></div>` : ""}
+    ${(m.problemi || []).length || W() ? `<div class="section"><div class="section-h"><h3>Problemi aperti</h3>${W() && !dem ? `<button class="btn sm" data-act="mandaOff" data-id="${esc(m.id)}">${m.officinaId ? "Aggiungi al lavoro in officina" : "Manda in officina"}</button>` : ""}</div><div class="list">${(m.problemi || []).length ? "" : `<div class="empty">Nessun problema aperto.</div>`}${(m.problemi || []).map(p => `<div class="row row-doc"><div><b style="color:var(--bad)">${esc(p.voce)}</b>${p.nota ? " · " + esc(p.nota) : ""}<div class="meta">Segnalato il ${esc(fmtD(p.data))}${p.chi ? " da " + esc(p.chi) : ""}</div></div><div class="acts">${W() ? `<button class="btn sm" data-act="risolvi" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Risolvi</button><button class="btn sm ghost" data-act="chiudiProb" data-id="${esc(m.id)}" data-pid="${esc(p.id)}">Chiudi</button>` : ""}</div></div>`).join("")}</div></div>` : ""}
 
     <div class="section">
       <div class="section-h"><h3>Check mensili</h3>${CHECK_SEDI.includes(m.sede) ? `<button class="btn sm" data-act="ckMoto" data-id="${esc(m.id)}">Fai il check</button>` : ""}</div>
@@ -1076,7 +1076,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       fields: [
         { id: "data", label: "Data demolizione", type: "date", required: true, value: d.data || today() },
         { id: "demolitore", label: "Demolitore", value: d.demolitore, list: demolitori, hint: "A chi l'hai portata" },
-        { id: "pezzi", label: gia ? "Altri pezzi recuperati" : "Pezzi recuperati", type: "custom", full: true,
+        { id: "pezzi", label: gia && (d.pezzi || []).length ? "Altri pezzi recuperati" : "Pezzi recuperati", type: "custom", full: true,
           html: () => `${gia && (d.pezzi || []).length ? `<span class="hint" style="margin-bottom:6px">Già registrati: ${(d.pezzi || []).map(x => esc(x.nome) + " ×" + esc(x.qta)).join(", ")}</span>` : ""}<div id="dem_rows" style="display:flex;flex-direction:column;gap:8px"></div><datalist id="dem_rc">${nomiRc.map(n => `<option value="${esc(n)}"></option>`).join("")}</datalist><button type="button" class="btn sm" id="dem_add" style="margin-top:8px;align-self:flex-start">+ Aggiungi pezzo</button><span class="hint">I pezzi vengono caricati nel magazzino ricambi: se il nome esiste aumenta la quantità, altrimenti si crea un nuovo ricambio.</span>`,
           mount: () => { const box = $("#dem_rows"); const add = () => box.insertAdjacentHTML("beforeend", riga()); $("#dem_add").onclick = add; box.addEventListener("click", e => { if (e.target.closest("[data-pdel]")) e.target.closest(".dem-pz").remove(); }); },
           read: () => [...document.querySelectorAll("#dem_rows .dem-pz")].map(r => ({ nome: r.querySelector("[data-pn]").value.trim(), qta: Math.round(num(r.querySelector("[data-pq]").value) || 0) })).filter(x => x.nome && x.qta > 0) },
@@ -1900,7 +1900,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.12.10-a";
+  const APP_VERSION = "2026.12.10-b";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });
