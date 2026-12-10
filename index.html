@@ -1257,25 +1257,90 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   // pezzi suggeriti: confronto il problema con lo storico delle riparazioni (stesse parole, stesso modello)
   const STOP = new Set("della delle dello degli dalla dalle nella nelle sulla sono anche come dopo prima fatto fare fatta problema problemi sostituito sostituita sostituzione cambio cambiato officina risolto check moto quando sempre tutto tutti altre altro".split(" "));
   const parole = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOP.has(w)).map(w => w.slice(0, 5));
-  function suggerisci(j, m) {
+  // consigli dallo storico: casi simili (stesse parole, stesso modello, stessa moto), pezzi più usati, tempi, ricorrenze
+  const rcMatch = (nome, codice) => S.ricambi.filter(r => (codice && r.codice && String(r.codice).toLowerCase() === String(codice).toLowerCase()) || rcBase(r).toLowerCase() === String(nome || "").toLowerCase());
+  function consigli(j, m) {
     if (!storico) return null;
     const target = new Set(parole([...(j.problemi || []), ...(j.aggiunti || [])].map(p => p.voce + " " + (p.nota || "")).join(" ") + " " + (j.nota || "")));
     const mod = String(m?.modello || "").toLowerCase().trim();
-    const agg = {};
+    const casi = [];
     for (const st of storico) {
       let ov = 0; new Set(parole(st.testo)).forEach(w => { if (target.has(w)) ov++; });
       if (!ov) continue;
-      const sc = ov + (mod && String(st.modello || "").toLowerCase().includes(mod) ? 2 : 0);
-      for (const pz of st.pezzi || []) {
-        const k = String(pz.codice || pz.nome || "").toLowerCase().trim(); if (!k) continue;
-        const a = agg[k] || (agg[k] = { nome: pz.nome, codice: pz.codice, n: 0, sc: 0, qta: Number(pz.qta) || 1 });
-        a.n++; a.sc += sc;
-      }
+      const stessa = st.motoId && st.motoId === j.motoId;
+      casi.push({ ...st, ov, stessa, sc: ov * 2 + (mod && String(st.modello || "").toLowerCase().includes(mod) ? 2 : 0) + ((st.pezzi || []).length ? 1 : 0) });
     }
-    const usati = new Set((j.pezzi || []).map(x => x.id));
-    return Object.values(agg).sort((a, b) => b.sc - a.sc || b.n - a.n).slice(0, 8).map(a => ({ ...a,
-      rc: S.ricambi.find(r => (a.codice && r.codice && String(r.codice).toLowerCase() === String(a.codice).toLowerCase()) || rcName(r).toLowerCase() === String(a.nome || "").toLowerCase()) }))
-      .filter(a => !(a.rc && usati.has(a.rc.id)));
+    casi.sort((a, b) => b.sc - a.sc || String(b.data || "").localeCompare(String(a.data || "")));
+    const agg = {};
+    for (const c of casi.slice(0, 60)) for (const pz of c.pezzi || []) {
+      const k = String(pz.codice || pz.nome || "").toLowerCase().trim(); if (!k) continue;
+      const a = agg[k] || (agg[k] = { nome: pz.nome, codice: pz.codice, n: 0, sc: 0 });
+      a.n++; a.sc += c.sc;
+    }
+    const giaUsati = new Set((j.pezzi || []).map(x => x.id));
+    const pezzi = Object.values(agg).sort((a, b) => b.sc - a.sc || b.n - a.n).slice(0, 8).map(a => {
+      const rcs = rcMatch(a.nome, a.codice).filter(r => !giaUsati.has(r.id));
+      return { ...a, nuovo: rcs.find(r => !r.usato && (Number(r.quantita) || 0) > 0), usato: rcs.find(r => r.usato && (Number(r.quantita) || 0) > 0), qN: rcs.filter(r => !r.usato).reduce((x, r) => x + (Number(r.quantita) || 0), 0), qU: rcs.filter(r => r.usato).reduce((x, r) => x + (Number(r.quantita) || 0), 0) };
+    });
+    const top = casi.slice(0, 30);
+    const conOre = top.filter(c => Number(c.ore) > 0), conCosto = top.filter(c => Number(c.costo) > 0);
+    const anno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+    const ric = casi.filter(c => c.stessa && String(c.data || "") >= anno).sort((a, b) => String(b.data || "").localeCompare(String(a.data || "")));
+    return { casi: casi.slice(0, 4), tutti: casi, pezzi, nCasi: casi.length,
+      ore: conOre.length ? { media: conOre.reduce((x, c) => x + Number(c.ore), 0) / conOre.length, n: conOre.length } : null,
+      costo: conCosto.length ? { media: conCosto.reduce((x, c) => x + Number(c.costo), 0) / conCosto.length, n: conCosto.length } : null,
+      ricorrenze: ric };
+  }
+  const motoDiCaso = (c) => c.numero != null ? `N. ${c.numero}${c.modello ? " " + c.modello : ""}` : (c.modello || "");
+  function contestoAI(j, m, cs) {
+    const storiaMoto = (storico || []).filter(x => x.motoId && x.motoId === j.motoId).sort((a, b) => String(b.data || "").localeCompare(String(a.data || ""))).slice(0, 20);
+    const nomi = new Map();
+    cs.pezzi.forEach(p => nomi.set(String(p.codice || p.nome).toLowerCase(), { nome: p.nome, codice: p.codice || "", nuovi: p.qN, usati: p.qU }));
+    return {
+      moto: { nome: motoName(m), numero: m.numero ?? null, km: m.km ?? null, anno: m.anno ?? null },
+      problemi: [...(j.problemi || []), ...(j.aggiunti || [])].map(p => p.voce + (p.nota ? ": " + p.nota : "")),
+      nota: j.nota || "", noteMeccanico: (offDraft && offDraft.id === j.id ? offDraft.note : j.noteMeccanico) || "",
+      storia: storiaMoto.map(x => ({ data: x.data, moto: "questa", km: x.km, ore: x.ore, testo: x.testo, pezzi: x.pezzi })),
+      simili: cs.tutti.filter(c => !c.stessa).slice(0, 25).map(x => ({ data: x.data, moto: motoDiCaso(x), km: x.km, ore: x.ore, testo: x.testo, pezzi: x.pezzi })),
+      magazzino: [...nomi.values()],
+    };
+  }
+  // la risposta dell'AI: testo semplice con titoli in maiuscolo e righe "- "
+  const aiHtml = (t) => esc(t).split("\n").map(l => { const x = l.trim(); if (!x) return ""; if (/^[A-ZÀ-Ü][A-ZÀ-Ü '()/,.-]{3,}$/.test(x.replace(/\*/g, ""))) return `<div style="font-weight:700;margin-top:10px;font-size:13px;letter-spacing:.02em;color:var(--muted)">${x.replace(/\*/g, "")}</div>`; return `<div style="padding-left:${/^[-•]/.test(x) ? "12px" : "0"};text-indent:${/^[-•]/.test(x) ? "-10px" : "0"}">${x.replace(/^[-•]\s*/, "• ").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</div>`; }).join("");
+  let aiInCorso = null;
+  async function chiediAI(j) {
+    const m = getMoto(j.motoId) || {};
+    const cs = consigli(j, m); if (!cs) { toast("Sto ancora caricando lo storico, riprova tra un attimo."); return; }
+    if (!navigator.onLine) { toast("Serve la connessione per chiedere all'AI."); return; }
+    aiInCorso = j.id; render();
+    try {
+      const r = await fetch(window.GARAGE_CONFIG.SUPABASE_URL + "/functions/v1/consiglio", { method: "POST", headers: { Authorization: "Bearer " + session.access_token, apikey: window.GARAGE_CONFIG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId: j.id, contesto: contestoAI(j, m, cs) }) });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) throw { userMsg: out.messaggio || "L'AI non ha risposto: riprova tra poco." };
+      const cur = S.officina.find(x => x.id === j.id); if (cur) cur.aiConsiglio = { testo: out.testo, data: new Date().toISOString(), chi: session?.user?.email || "" };
+      saveCache();
+    } catch (e) { toast(errMsg(e)); }
+    finally { aiInCorso = null; render(); }
+  }
+  function boxConsigli(j, m, aperto) {
+    const cs = consigli(j, m);
+    const disp = (r) => Number(r?.quantita) || 0;
+    const ai = j.aiConsiglio;
+    const aiBox = `<div class="card" style="padding:14px 16px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>Consiglio dell'AI</b>${aperto ? `<button class="btn sm${ai ? " ghost" : " pri"}" data-act="offAI"${aiInCorso === j.id ? " disabled" : ""}>${aiInCorso === j.id ? "Sto pensando…" : ai ? "Chiedi di nuovo" : "Chiedi all'AI"}</button>` : ""}</div>
+      ${ai ? `<div style="margin-top:6px;font-size:15px;line-height:1.45">${aiHtml(ai.testo)}</div><div class="meta" style="margin-top:8px">Chiesto ${esc(fmtDT(ai.data))}${ai.chi ? " da " + esc(ai.chi) : ""} · è un aiuto basato sullo storico: verifica sempre sulla moto.</div>`
+        : `<div class="meta" style="margin-top:6px">Legge i problemi e lo storico delle riparazioni simili e ti propone causa, lavorazioni e pezzi.</div>`}
+    </div>`;
+    if (cs === null) return aiBox + `<div class="list"><div class="empty">Carico lo storico…</div></div>`;
+    if (!cs.nCasi) return aiBox + `<div class="list"><div class="empty">Nello storico non ci sono ancora riparazioni simili.</div></div>`;
+    const ric = cs.ricorrenze;
+    return aiBox + `${ric.length ? `<div class="note" style="margin:0 0 10px;border-color:var(--warn, #ff9f0a)"><b>Attenzione:</b> questa moto ha già avuto un problema simile ${ric.length === 1 ? "1 volta" : ric.length + " volte"} negli ultimi 12 mesi (l'ultima il ${esc(fmtD(ric[0].data))}${ric[0].testo ? ": " + esc(String(ric[0].testo).slice(0, 90)) : ""}).</div>` : ""}
+      <div class="list">
+        <div class="off-row"><div><b>${cs.nCasi} ${cs.nCasi === 1 ? "riparazione simile" : "riparazioni simili"} nello storico</b><div class="meta">${[cs.ore ? `Tempo medio ${fmtN(Math.round(cs.ore.media * 4) / 4)} h (su ${cs.ore.n})` : "", isAdmin() && cs.costo ? `Costo medio ${fmtE(cs.costo.media)} (su ${cs.costo.n})` : ""].filter(Boolean).join(" · ") || "Tempo non registrato nei casi simili"}</div></div><div></div></div>
+        ${cs.casi.map(c => `<div class="off-row"><div><span class="meta">${esc(fmtD(c.data))}${motoDiCaso(c) ? " · " + esc(c.stessa ? "questa moto" : motoDiCaso(c)) : ""}</span><div>${esc(String(c.testo || "").slice(0, 160))}</div>${(c.pezzi || []).length ? `<div class="meta">${(c.pezzi || []).slice(0, 5).map(p => esc(p.nome || p.codice)).join(", ")}${c.pezzi.length > 5 ? "…" : ""}</div>` : ""}</div><div></div></div>`).join("")}
+      </div>
+      ${cs.pezzi.length ? `<div class="section-h" style="margin-top:12px"><h3>Pezzi usati più spesso</h3></div><div class="list">${cs.pezzi.map(a => `<div class="off-row"><div><b>${esc(a.nome || a.codice)}</b>${a.codice && a.nome ? `<span class="meta"> · ${esc(a.codice)}</span>` : ""}<div class="meta">Usato ${a.n} ${a.n === 1 ? "volta" : "volte"} in casi simili · ${a.qN || a.qU ? [a.qN ? fmtN(a.qN) + " nuovi" : "", a.qU ? fmtN(a.qU) + " usati" : ""].filter(Boolean).join(" + ") + " in magazzino" : "non è in magazzino"}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${aperto ? (a.nuovo || a.usato ? `${a.nuovo ? `<button class="btn sm" data-act="offPz" data-id="${esc(a.nuovo.id)}" data-d="1">Usa${a.usato ? " nuovo" : ""}</button>` : ""}${a.usato ? `<button class="btn sm${a.nuovo ? " ghost" : ""}" data-act="offPz" data-id="${esc(a.usato.id)}" data-d="1">Usa usato</button>` : ""}` : `<button class="btn sm ghost" data-act="offRichiedi" data-nome="${esc(a.nome || a.codice)}">Richiedi</button>`) : ""}</div></div>`).join("")}</div>` : ""}`;
   }
   function cardLavoro(j) {
     const m = getMoto(j.motoId) || {};
@@ -1306,7 +1371,6 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const m = getMoto(j.motoId) || {};
     const aperto = !["chiusa", "annullata"].includes(j.stato);
     if (!offDraft || offDraft.id !== j.id) offDraft = { id: j.id, ore: j.ore ?? "", note: j.noteMeccanico || "" };
-    const sugg = suggerisci(j, m);
     const disp = (r) => Number(r?.quantita) || 0;
     const prezzoDi = (id) => Number(getRc(id)?.prezzo) || 0;
     const costoRic = (j.pezzi || []).reduce((a, x) => a + prezzoDi(x.id) * (Number(x.qta) || 0), 0);
@@ -1341,7 +1405,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
           ${(j.pezzi || []).map(x => `<div class="off-row"><div><b>${esc(x.nome || rcName(getRc(x.id)))}</b>${x.codice ? `<div class="meta">${esc(x.codice)}</div>` : ""}</div><div style="display:flex;gap:8px;align-items:center">${aperto ? `<button class="qbtn" data-act="offPz" data-id="${esc(x.id)}" data-d="-1" aria-label="Uno in meno">−</button>` : ""}<b class="num" style="min-width:26px;text-align:center">${esc(x.qta)}</b>${aperto ? `<button class="qbtn" data-act="offPz" data-id="${esc(x.id)}" data-d="1" aria-label="Uno in più">+</button>` : ""}</div></div>`).join("") || `<div class="empty">Nessun pezzo usato.</div>`}
           ${aperto ? `<div class="off-field"><label for="off_pick">Aggiungi un pezzo dal magazzino</label><select id="off_pick"><option value="">Scegli…</option>${[...S.ricambi].sort((a, b) => rcName(a).localeCompare(rcName(b))).map(r => `<option value="${esc(r.id)}"${disp(r) ? "" : " disabled"}>${esc(rcName(r))}${r.codice ? " · " + esc(r.codice) : ""} (${disp(r) ? fmtN(disp(r)) + " disponibili" : "finito"})</option>`).join("")}</select><span class="meta" style="color:var(--muted);font-size:13px">Il pezzo viene scalato subito dal magazzino.</span></div>` : ""}
         </div></div>
-        ${aperto ? `<div class="section"><div class="section-h"><h3>Pezzi che potrebbero servire</h3></div><div class="list">${sugg === null ? `<div class="empty">Carico lo storico…</div>` : sugg.length ? sugg.map(a => `<div class="off-row"><div><b>${esc(a.nome || a.codice)}</b><div class="meta">Usato ${a.n} ${a.n === 1 ? "volta" : "volte"} per problemi simili${a.rc ? ` · ${disp(a.rc) ? fmtN(disp(a.rc)) + " in magazzino" : "finito in magazzino"}` : " · non è in magazzino"}</div></div><div>${a.rc && disp(a.rc) ? `<button class="btn sm" data-act="offPz" data-id="${esc(a.rc.id)}" data-d="1">Usa</button>` : `<button class="btn sm ghost" data-act="offRichiedi" data-nome="${esc(a.nome || a.codice)}">Richiedi</button>`}</div></div>`).join("") : `<div class="empty">Nessun suggerimento: lo storico delle riparazioni non ha ancora casi simili.</div>`}</div></div>` : ""}
+        <div class="section"><div class="section-h"><h3>Consigli dallo storico</h3></div>${boxConsigli(j, m, aperto)}</div>
         <div class="section"><div class="section-h"><h3>Pezzi richiesti</h3>${aperto ? `<button class="btn sm" data-act="offRichiedi">+ Richiedi un pezzo</button>` : ""}</div><div class="list">
           ${(j.richieste || []).map(r => `<div class="off-row"><div><b>${esc(r.nome)}</b>${Number(r.qta) > 1 ? " ×" + esc(r.qta) : ""}${r.nota ? ` · ${esc(r.nota)}` : ""}<div class="meta">Richiesto ${esc(fmtDT(r.data))}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${isAdmin() && aperto ? ["richiesto", "ordinato", "arrivato"].map(st => `<button class="btn sm${r.stato === st ? " pri" : " ghost"}" data-act="offRich" data-id="${esc(r.id)}" data-st="${st}">${st === "richiesto" ? "Da ordinare" : st === "ordinato" ? "Ordinato" : "Arrivato"}</button>`).join("") : `<span class="pill ${r.stato === "arrivato" ? "ok" : r.stato === "ordinato" ? "neutral" : "warn"}">${r.stato === "arrivato" ? "Arrivato" : r.stato === "ordinato" ? "Ordinato" : "Da ordinare"}</span>`}</div></div>`).join("") || `<div class="empty">Nessuna richiesta.</div>`}
         </div></div>
@@ -1395,6 +1459,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       if (st === "pronta") { avvisaAdmin(`Moto pronta: N. ${m.numero ?? "–"} ${motoName(m)}`, "Il meccanico l'ha finita: controllala e confermala per rimetterla disponibile."); toast("Segnata come pronta: il responsabile riceve l'avviso"); }
       else toast("Stato: " + STATI_OFF[st]);
     }),
+    offAI: () => { const j = offCur(); if (j) chiediAI(j); },
     offSalva: () => offTry(async () => { const j = offCur(); if (!j) return; await offRpc("officina_lavora", { p_id: j.id, p_stato: null, p_ore: offDraft.ore === "" ? null : num(String(offDraft.ore)), p_note: offDraft.note }); toast("Salvato"); }),
     offPz: (rid, el) => offTry(async () => { const j = offCur(); if (j) await offPezzi(j, rid, Number(el.dataset.d) || 1); }),
     offProb: () => { const j = offCur(); if (!j) return; openForm({ title: "Problema trovato in officina", submit: "Aggiungi", fields: [{ id: "voce", label: "Problema", required: true, list: VOCI_CHECK.map(v => v[1]) }, { id: "nota", label: "Dettagli", type: "textarea", full: true }],
@@ -1928,7 +1993,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.12.10-d";
+  const APP_VERSION = "2026.12.10-e";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });
