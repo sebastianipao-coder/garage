@@ -182,7 +182,7 @@ begin
   if public.is_admin() then raise exception 'usa le tabelle'; end if;
   if v_sede is null then return; end if;
   if p_tab = 'moto' then
-    return query select m.id, m.data - 'problemi' from public.moto m where m.data->>'sede' = v_sede order by m.created_at;
+    return query select m.id, m.data - 'problemi' - 'demolizione' - 'demolizioniAnnullate' from public.moto m where m.data->>'sede' = v_sede and coalesce(m.data->>'stato', '') <> 'Demolita' order by m.created_at;
   elsif p_tab = 'controlli' then
     return query select c.id, c.data - 'problemi' - 'voci' - 'note' - 'altre' from public.controlli c where c.data->>'sede' = v_sede order by c.created_at;
   else
