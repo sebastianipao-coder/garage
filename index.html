@@ -1319,6 +1319,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   }
   // la risposta dell'AI: testo semplice con titoli in maiuscolo e righe "- "
   const aiHtml = (t) => esc(t).split("\n").map(l => { const x = l.trim(); if (!x) return ""; if (/^[A-ZÀ-Ü][A-ZÀ-Ü '()/,.-]{3,}$/.test(x.replace(/\*/g, ""))) return `<div style="font-weight:700;margin-top:10px;font-size:13px;letter-spacing:.02em;color:var(--muted)">${x.replace(/\*/g, "")}</div>`; return `<div style="padding-left:${/^[-•]/.test(x) ? "12px" : "0"};text-indent:${/^[-•]/.test(x) ? "-10px" : "0"}">${x.replace(/^[-•]\s*/, "• ").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</div>`; }).join("");
+  // "Chiedi all'AI" spento: richiede credito a pagamento su Claude Console. Il motore interno resta gratis.
+  const AI_ATTIVA = false;
   let aiInCorso = null;
   async function chiediAI(j) {
     const m = getMoto(j.motoId) || {};
@@ -1357,7 +1359,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const cs = consigli(j, m);
     const disp = (r) => Number(r?.quantita) || 0;
     const ai = j.aiConsiglio;
-    const aiBox = `<div class="card" style="padding:14px 16px;margin-bottom:10px">
+    const aiBox = !AI_ATTIVA ? "" : `<div class="card" style="padding:14px 16px;margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>Consiglio dell'AI</b>${aperto ? `<button class="btn sm${ai ? " ghost" : " pri"}" data-act="offAI"${aiInCorso === j.id ? " disabled" : ""}>${aiInCorso === j.id ? "Sto pensando…" : ai ? "Chiedi di nuovo" : "Chiedi all'AI"}</button>` : ""}</div>
       ${ai ? `<div style="margin-top:6px;font-size:15px;line-height:1.45">${aiHtml(ai.testo)}</div><div class="meta" style="margin-top:8px">Chiesto ${esc(fmtDT(ai.data))}${ai.chi ? " da " + esc(ai.chi) : ""} · è un aiuto basato sullo storico: verifica sempre sulla moto.</div>`
         : `<div class="meta" style="margin-top:6px">Legge i problemi e lo storico delle riparazioni simili e ti propone causa, lavorazioni e pezzi.</div>`}
@@ -2151,7 +2153,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.12.10-f";
+  const APP_VERSION = "2026.12.10-g";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });

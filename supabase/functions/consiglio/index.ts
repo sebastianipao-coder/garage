@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   if (!/^Bearer\s+\S+/i.test(auth)) return json({ error: "non autorizzato" }, 401);
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
 
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  const key = (Deno.env.get("ANTHROPIC_API_KEY") || "").trim().replace(/^["']|["']$/g, "");
   if (!key) return json({ error: "chiave", messaggio: "Manca la chiave AI: va aggiunta nei segreti delle Edge Functions di Supabase con il nome ANTHROPIC_API_KEY." }, 503);
 
   const body = await req.json().catch(() => null);
@@ -66,11 +66,11 @@ Deno.serve(async (req) => {
 
   let testo = "";
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODELLO, max_tokens: 1000, system: SISTEMA, messages: [{ role: "user", content: "Dati del lavoro (JSON):\n" + JSON.stringify(ctx) }] }),
-    });
+    const corpo = JSON.stringify({ model: MODELLO, max_tokens: 1000, system: SISTEMA, messages: [{ role: "user", content: "Dati del lavoro (JSON):\n" + JSON.stringify(ctx) }] });
+    const chiama = (h: Record<string, string>) => fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { ...h, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: corpo });
+    // chiavi API classiche: x-api-key; chiavi legate all'utente (sk-ant-usr-…): Authorization Bearer
+    let r = await chiama(key.startsWith("sk-ant-usr") ? { "authorization": "Bearer " + key } : { "x-api-key": key });
+    if (r.status === 401) r = await chiama(key.startsWith("sk-ant-usr") ? { "x-api-key": key } : { "authorization": "Bearer " + key });
     const out = await r.json();
     if (!r.ok) return json({ error: "ai", messaggio: out?.error?.message || "Errore dal servizio AI" }, 502);
     testo = (out.content || []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("\n").trim();
