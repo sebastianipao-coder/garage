@@ -1224,11 +1224,20 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   const STATI_OFF = { da_fare: "Da fare", in_lavorazione: "In lavorazione", attesa_pezzi: "In attesa pezzi", pronta: "Pronta", chiusa: "Chiusa", annullata: "Annullata" };
   const PRIO = { alta: "Urgente", normale: "Normale", bassa: "Quando si può" };
   const PRIO_N = { alta: 0, normale: 1, bassa: 2 };
-  let offId = null, storico = null, storicoLoad = false, costoOrario = null, offDraft = null;
+  let offId = null, storico = null, storicoLoad = false, costoOrario = null, offDraft = null, sapere = null, sapereTab = "trucchi", sapereQ = "", conoscenze = null, manuali = null, sapereLoad = false;
   const offAperti = () => S.officina.filter(j => !["chiusa", "annullata"].includes(j.stato));
   const fmtDT = (s) => { if (!s) return ""; const d = new Date(s.length > 10 ? s : s + "T00:00:00"); return isNaN(d) ? s : d.toLocaleDateString("it-IT", { day: "numeric", month: "short" }) + (s.length > 10 ? " " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : ""); };
   const daQuanto = (s) => { if (!s) return ""; const g = Math.floor((Date.now() - new Date(s).getTime()) / 864e5); return g <= 0 ? "oggi" : g === 1 ? "da ieri" : `da ${g} giorni`; };
+  function caricaSapere(forza) {
+    if ((!forza && conoscenze !== null) || sapereLoad || !sb || !navigator.onLine) return;
+    sapereLoad = true;
+    Promise.all([sb.rpc("conoscenze_lista"), sb.rpc("manuali_lista")]).then(([a, b]) => {
+      conoscenze = (a.data || []).map(r => ({ id: r.id, ...(r.data || {}) })); manuali = (b.data || []).map(r => ({ id: r.id, ...(r.data || {}) }));
+      sapereLoad = false; if (view === "officina") render();
+    }, () => { sapereLoad = false; });
+  }
   function caricaExtraOfficina() {
+    caricaSapere();
     if (storico === null && !storicoLoad && sb && navigator.onLine) {
       storicoLoad = true;
       sb.rpc("officina_storico").then(({ data }) => { storico = data || []; storicoLoad = false; if (view === "officina") render(); }, () => { storicoLoad = false; });
@@ -1303,6 +1312,9 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       storia: storiaMoto.map(x => ({ data: x.data, moto: "questa", km: x.km, ore: x.ore, testo: x.testo, pezzi: x.pezzi })),
       simili: cs.tutti.filter(c => !c.stessa).slice(0, 25).map(x => ({ data: x.data, moto: motoDiCaso(x), km: x.km, ore: x.ore, testo: x.testo, pezzi: x.pezzi })),
       magazzino: [...nomi.values()],
+      sapere: (conoscenze || []).filter(k => vaBene(k, m)).map(k => ({ k, sc: (sapereUtile(j, m, 50).find(x => x.id === k.id) || {}).sc || (k.tipo === "scheda" ? 1 : 0) })).filter(x => x.sc).sort((a, b) => b.sc - a.sc).slice(0, 12).map(({ k }) => ({ titolo: k.titolo, modello: k.modello, tipo: k.tipo, testo: k.testo, fonte: k.fonte })),
+      parole: [...new Set(String([...(j.problemi || []), ...(j.aggiunti || [])].map(p => p.voce + " " + (p.nota || "")).join(" ") + " " + (j.nota || "")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOP.has(w)))].slice(0, 15),
+      modello: motoName(m),
     };
   }
   // la risposta dell'AI: testo semplice con titoli in maiuscolo e righe "- "
@@ -1323,6 +1335,24 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     } catch (e) { toast(errMsg(e)); }
     finally { aiInCorso = null; render(); }
   }
+  function formCausa(j) {
+    const m = getMoto(j.motoId) || {};
+    openForm({
+      title: `Pronta · ${m.numero != null ? "N. " + m.numero + " " : ""}${motoName(m)}`,
+      submit: "Segna pronta",
+      fields: [
+        { id: "causa", label: "Qual era la causa vera?", type: "textarea", full: true, value: j.causa?.testo || "", hint: "Una riga basta, es. \"conta km: rotta la trasmissione, rinvio ok\". Serve allo storico e all'AI per le prossime volte." },
+      ],
+      onSubmit: async (v) => {
+        if (!navigator.onLine || !sb) throw { userMsg: "Serve la connessione per aggiornare l'officina." };
+        if (v.causa) { const { error } = await sb.rpc("officina_causa", { p_id: j.id, p_causa: v.causa }); if (error) throw error; }
+        await offRpc("officina_lavora", { p_id: j.id, p_stato: "pronta", p_ore: offDraft?.ore === "" ? null : num(String(offDraft?.ore ?? "")), p_note: offDraft?.note ?? null });
+        const mm = getMoto(j.motoId) || {};
+        avvisaAdmin(`Moto pronta: N. ${mm.numero ?? "–"} ${motoName(mm)}`, v.causa ? "Causa: " + String(v.causa).slice(0, 160) : "Il meccanico l'ha finita: controllala e confermala per rimetterla disponibile.");
+        toast("Segnata come pronta: il responsabile riceve l'avviso");
+      },
+    });
+  }
   function boxConsigli(j, m, aperto) {
     const cs = consigli(j, m);
     const disp = (r) => Number(r?.quantita) || 0;
@@ -1332,10 +1362,12 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       ${ai ? `<div style="margin-top:6px;font-size:15px;line-height:1.45">${aiHtml(ai.testo)}</div><div class="meta" style="margin-top:8px">Chiesto ${esc(fmtDT(ai.data))}${ai.chi ? " da " + esc(ai.chi) : ""} · è un aiuto basato sullo storico: verifica sempre sulla moto.</div>`
         : `<div class="meta" style="margin-top:6px">Legge i problemi e lo storico delle riparazioni simili e ti propone causa, lavorazioni e pezzi.</div>`}
     </div>`;
-    if (cs === null) return aiBox + `<div class="list"><div class="empty">Carico lo storico…</div></div>`;
-    if (!cs.nCasi) return aiBox + `<div class="list"><div class="empty">Nello storico non ci sono ancora riparazioni simili.</div></div>`;
+    const sap = sapereUtile(j, m);
+    const sapBox = sap.length ? `<div class="section-h" style="margin-top:4px"><h3>Dal sapere dell'officina</h3></div><div class="list" style="margin-bottom:10px">${sap.map(k => `<div class="off-row"><div><b>${esc(k.titolo || "Trucco")}</b>${k.modello ? ` <span class="tag">${esc(k.modello)}</span>` : ""}<div style="white-space:pre-wrap;font-size:14px;margin-top:4px">${esc(String(k.testo).slice(0, 420))}${String(k.testo).length > 420 ? "…" : ""}</div></div><div></div></div>`).join("")}</div>` : "";
+    if (cs === null) return aiBox + sapBox + `<div class="list"><div class="empty">Carico lo storico…</div></div>`;
+    if (!cs.nCasi) return aiBox + sapBox + `<div class="list"><div class="empty">Nello storico non ci sono ancora riparazioni simili.</div></div>`;
     const ric = cs.ricorrenze;
-    return aiBox + `${ric.length ? `<div class="note" style="margin:0 0 10px;border-color:var(--warn, #ff9f0a)"><b>Attenzione:</b> questa moto ha già avuto un problema simile ${ric.length === 1 ? "1 volta" : ric.length + " volte"} negli ultimi 12 mesi (l'ultima il ${esc(fmtD(ric[0].data))}${ric[0].testo ? ": " + esc(String(ric[0].testo).slice(0, 90)) : ""}).</div>` : ""}
+    return aiBox + sapBox + `${ric.length ? `<div class="note" style="margin:0 0 10px;border-color:var(--warn, #ff9f0a)"><b>Attenzione:</b> questa moto ha già avuto un problema simile ${ric.length === 1 ? "1 volta" : ric.length + " volte"} negli ultimi 12 mesi (l'ultima il ${esc(fmtD(ric[0].data))}${ric[0].testo ? ": " + esc(String(ric[0].testo).slice(0, 90)) : ""}).</div>` : ""}
       <div class="list">
         <div class="off-row"><div><b>${cs.nCasi} ${cs.nCasi === 1 ? "riparazione simile" : "riparazioni simili"} nello storico</b><div class="meta">${[cs.ore ? `Tempo medio ${fmtN(Math.round(cs.ore.media * 4) / 4)} h (su ${cs.ore.n})` : "", isAdmin() && cs.costo ? `Costo medio ${fmtE(cs.costo.media)} (su ${cs.costo.n})` : ""].filter(Boolean).join(" · ") || "Tempo non registrato nei casi simili"}</div></div><div></div></div>
         ${cs.casi.map(c => `<div class="off-row"><div><span class="meta">${esc(fmtD(c.data))}${motoDiCaso(c) ? " · " + esc(c.stessa ? "questa moto" : motoDiCaso(c)) : ""}</span><div>${esc(String(c.testo || "").slice(0, 160))}</div>${(c.pezzi || []).length ? `<div class="meta">${(c.pezzi || []).slice(0, 5).map(p => esc(p.nome || p.codice)).join(", ")}${c.pezzi.length > 5 ? "…" : ""}</div>` : ""}</div><div></div></div>`).join("")}
@@ -1354,15 +1386,130 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
       <div class="sub">Arrivata ${esc(daQuanto(j.inviato?.data))}</div>
     </button>`;
   }
+  // ---------- sapere dell'officina: trucchi, schede tecniche, manuali ----------
+  const MODELLI_FLOTTA = ["ET2 50", "ET4 50", "ET4 125", "LX 50 2T", "S 125", "Zip 50 2T", "Booster 50", "2T", "4T"];
+  const normM = (x) => String(x || "").toLowerCase().replace(/\s+/g, "");
+  const tempiMoto = (m) => { const t = normM(motoName(m)); return /et2|2t|zip|booster/.test(t) ? "2t" : /et4|4t|125|150/.test(t) ? "4t" : ""; };
+  function vaBene(k, m) {
+    const km = normM(k.modello); if (!km) return true;
+    if (km === "2t" || km === "4t") return tempiMoto(m) === km;
+    return normM(motoName(m)).includes(km);
+  }
+  function sapereUtile(j, m, max = 3) {
+    if (!conoscenze) return [];
+    const target = new Set(parole([...(j.problemi || []), ...(j.aggiunti || [])].map(p => p.voce + " " + (p.nota || "")).join(" ") + " " + (j.nota || "")));
+    return conoscenze.map(k => {
+      if (!vaBene(k, m)) return null;
+      let ov = 0; new Set(parole((k.titolo || "") + " " + (k.categoria || "") + " " + k.testo)).forEach(w => { if (target.has(w)) ov++; });
+      const sc = ov * 2 + (k.tipo === "scheda" && normM(k.modello) && normM(motoName(m)).includes(normM(k.modello)) ? 3 : 0);
+      return sc ? { ...k, sc } : null;
+    }).filter(Boolean).sort((a, b) => b.sc - a.sc).slice(0, max);
+  }
+  const puoSapere = () => isAdmin() || isMecc();
+  function vSapere() {
+    caricaSapere();
+    const tab = sapereTab;
+    const seg = `<div class="seg" role="group" aria-label="Sezione" style="align-self:flex-start">${[["trucchi", "Trucchi e schede"], ["manuali", "Manuali"]].map(([k, l]) => `<button type="button" data-act="sapTab" data-id="${k}" class="${k === tab ? "on" : ""}" style="${k === tab ? "background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)" : ""}">${l}</button>`).join("")}</div>`;
+    const head = `<div><button class="back" data-act="sapChiudi">← Officina</button></div><div class="bar"><h2>Sapere dell'officina</h2></div>
+      <p class="sub" style="margin:-6px 0 4px;color:var(--muted)">Tutto quello che scrivete qui lo legge l'AI quando consiglia una riparazione, insieme allo storico.</p>${seg}`;
+    if (conoscenze === null) return head + `<div class="card empty-big"><p>Carico…</p></div>`;
+    if (tab === "manuali") {
+      const lista = manuali || [];
+      return head + `<div class="bar"><span class="sub" style="color:var(--muted)">${lista.length} ${lista.length === 1 ? "manuale" : "manuali"}</span>${isAdmin() ? `<button class="btn pri" data-act="sapCaricaMan">+ Carica manuale PDF</button>` : ""}</div>
+      <div class="section"><div class="list">${lista.length ? lista.map(x => `<div class="row" style="grid-template-columns:1fr auto"><div><b>${esc(x.titolo || "Manuale")}</b>${x.modello ? ` <span class="tag">${esc(x.modello)}</span>` : ""}<div class="meta">${fmtN(x.pagine || 0)} pagine lette${x.chi ? " · caricato da " + esc(x.chi) : ""}${x.creato ? " il " + esc(fmtD(String(x.creato).slice(0, 10))) : ""}</div></div><div class="acts">${isAdmin() && x.path ? `<button class="btn sm" data-act="sapApriMan" data-id="${esc(x.id)}">Apri</button><button class="btn sm ghost danger" data-act="sapDelMan" data-id="${esc(x.id)}">Elimina</button>` : ""}</div></div>`).join("")
+        : `<div class="empty">${isAdmin() ? "Nessun manuale. Carica il PDF del manuale d'officina o del catalogo ricambi: l'app ne legge il testo pagina per pagina e l'AI userà le pagine utili per ogni problema." : "Nessun manuale caricato."}</div>`}</div></div>
+      <p class="sub" style="color:var(--muted)">Funzionano i PDF con testo selezionabile. Le scansioni (solo immagini) non si possono leggere.</p>`;
+    }
+    const ql = sapereQ.trim().toLowerCase();
+    const lista = conoscenze.filter(k => !ql || [k.titolo, k.testo, k.modello, k.categoria].some(x => String(x || "").toLowerCase().includes(ql)))
+      .sort((a, b) => (a.tipo === "scheda" ? 0 : 1) - (b.tipo === "scheda" ? 0 : 1) || String(a.modello || "").localeCompare(String(b.modello || "")) || String(a.titolo || "").localeCompare(String(b.titolo || "")));
+    return head + `<div class="bar"><input class="grow" type="search" id="sapq" placeholder="Cerca: freni, ET4, candela…" value="${esc(sapereQ)}" aria-label="Cerca nel sapere">${puoSapere() ? `<button class="btn pri" data-act="sapNuovo">+ Trucco</button>` : ""}</div>
+      <div class="section"><div class="list">${lista.length ? lista.map(k => `<div class="row" style="grid-template-columns:1fr auto;align-items:start"><div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>${esc(k.titolo || (k.tipo === "scheda" ? "Scheda tecnica" : "Trucco"))}</b>${k.tipo === "scheda" ? `<span class="tag" style="background:var(--accent-soft);color:var(--accent)">Scheda tecnica</span>` : ""}${k.modello ? `<span class="tag">${esc(k.modello)}</span>` : ""}${k.categoria && k.categoria !== "Scheda tecnica" ? `<span class="tag">${esc(k.categoria)}</span>` : ""}</div>
+        <div style="white-space:pre-wrap;margin-top:6px;font-size:15px;line-height:1.45">${esc(k.testo)}</div>
+        <div class="meta" style="margin-top:6px">${[k.fonte ? "Fonte: " + k.fonte : "", k.chi ? "da " + k.chi : ""].filter(Boolean).map(esc).join(" · ")}</div></div>
+        <div class="acts">${puoSapere() ? `<button class="btn sm ghost" data-act="sapModifica" data-id="${esc(k.id)}">Modifica</button><button class="btn sm ghost danger" data-act="sapElimina" data-id="${esc(k.id)}">Elimina</button>` : ""}</div></div>`).join("")
+        : `<div class="empty">${ql ? "Niente trovato." : "Ancora nessun trucco."}</div>`}</div></div>`;
+  }
+  function formSapere(k) {
+    const cats = [...new Set(["Scheda tecnica", "Motore", "Avviamento", "Freni", "Tagliando", "Conta km", "Impianto elettrico", "Carburatore", "Trasmissione", ...VOCI_CHECK.map(v => v[1]), ...(conoscenze || []).map(x => x.categoria).filter(Boolean)])];
+    openForm({
+      title: k ? "Modifica" : "Nuovo trucco dell'officina",
+      fields: [
+        { id: "titolo", label: "Titolo", required: true, full: true, value: k?.titolo, hint: "Es. ET4 che non parte a freddo" },
+        { id: "testo", label: "Cosa sapere / cosa fare", type: "textarea", required: true, full: true, value: k?.testo, hint: "Scrivi come lo spiegheresti a un collega: sintomo, causa, cosa controllare prima, pezzi e codici." },
+        { id: "modello", label: "Vale per", value: k?.modello || "", list: [...new Set([...MODELLI_FLOTTA, ...(conoscenze || []).map(x => x.modello).filter(Boolean)])], hint: "Lascia vuoto se vale per tutte. 2T o 4T per tutti i 2 o 4 tempi" },
+        { id: "categoria", label: "Argomento", value: k?.categoria || "", list: cats },
+        { id: "tipo", label: "Tipo", type: "select", options: ["Trucco", "Scheda tecnica"], value: k?.tipo === "scheda" ? "Scheda tecnica" : "Trucco" },
+        { id: "fonte", label: "Fonte (facoltativa)", full: true, value: k?.fonte, hint: "Es. manuale officina pag. 32, esperienza del meccanico" },
+      ],
+      onSubmit: async (v) => {
+        if (!navigator.onLine) throw { userMsg: "Serve la connessione." };
+        const { error } = await sb.rpc("conoscenze_salva", { p_id: k?.id || null, p_data: { ...v, tipo: v.tipo === "Scheda tecnica" ? "scheda" : "trucco" } });
+        if (error) throw error;
+        toast(k ? "Aggiornato" : "Trucco salvato: da ora lo legge anche l'AI"); caricaSapere(true);
+      },
+    });
+  }
+  // manuali: leggo il testo del PDF qui nel browser (pdf.js) e lo salvo pagina per pagina
+  let pdfjsP = null;
+  const caricaPdfJs = () => pdfjsP || (pdfjsP = new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"; sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"; ok(window.pdfjsLib); }; sc.onerror = () => { pdfjsP = null; ko({ userMsg: "Non riesco a caricare il lettore PDF: controlla la connessione." }); }; document.head.appendChild(sc); }));
+  function caricaManuale() {
+    if (!navigator.onLine) { toast("Serve la connessione per caricare un manuale."); return; }
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/pdf,.pdf";
+    inp.onchange = () => {
+      const file = inp.files[0]; if (!file) return;
+      if (file.size > 50 * 1024 * 1024) { toast("Il PDF supera i 50 MB."); return; }
+      openForm({
+        title: "Carica manuale",
+        submit: "Leggi e salva",
+        fields: [
+          { id: "titolo", label: "Titolo", required: true, full: true, value: file.name.replace(/\.pdf$/i, "") },
+          { id: "modello", label: "Modello", value: "", list: MODELLI_FLOTTA, hint: "Serve a dare la precedenza alle pagine del modello giusto. Vuoto se vale per tutti" },
+          { id: "info", label: "", type: "custom", full: true, html: () => `<span class="hint" id="man_prog">Il testo viene letto pagina per pagina: per un manuale grande ci vuole qualche minuto, non chiudere la pagina.</span>`, read: () => null },
+        ],
+        onSubmit: async (v) => {
+          const prog = (t) => { const el = $("#man_prog"); if (el) el.textContent = t; };
+          const lib = await caricaPdfJs();
+          prog("Apro il PDF…");
+          const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+          const pagine = [];
+          for (let i = 1; i <= doc.numPages; i++) {
+            const pg = await doc.getPage(i); const tc = await pg.getTextContent();
+            const t = tc.items.map(it => it.str + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+            if (t.length > 20) pagine.push({ pagina: i, testo: t.slice(0, 12000) });
+            if (i % 10 === 0) prog(`Leggo le pagine: ${i} di ${doc.numPages}…`);
+          }
+          const tot = pagine.reduce((a, x) => a + x.testo.length, 0);
+          if (tot < 300) throw { userMsg: "Questo PDF è una scansione senza testo: l'AI non lo può leggere. Serve un PDF con testo selezionabile." };
+          const id = newId(), path = `${id}.pdf`;
+          prog("Salvo il file…");
+          const up = await sb.storage.from("manuali").upload(path, file, { contentType: "application/pdf", upsert: false });
+          if (up.error) throw up.error;
+          const ins = await sb.from("manuali").insert({ id, data: { titolo: v.titolo, modello: v.modello || null, path, pagine: pagine.length, pagineTot: doc.numPages, nomeFile: file.name, chi: session?.user?.email || "", creato: stamp() } });
+          if (ins.error) { await sb.storage.from("manuali").remove([path]).catch(() => {}); throw ins.error; }
+          for (let i = 0; i < pagine.length; i += 40) {
+            prog(`Salvo il testo: ${Math.min(i + 40, pagine.length)} di ${pagine.length} pagine…`);
+            const r = await sb.from("manuali_pagine").insert(pagine.slice(i, i + 40).map(x => ({ manuale: id, pagina: x.pagina, testo: x.testo })));
+            if (r.error) throw r.error;
+          }
+          toast(`Manuale salvato: ${pagine.length} pagine lette`); caricaSapere(true);
+        },
+      });
+    };
+    inp.click();
+  }
+
   function vOfficina() {
     caricaExtraOfficina();
+    if (sapere) return vSapere();
     if (offId) { const j = S.officina.find(x => x.id === offId); if (j) return vLavoro(j); offId = null; }
     const ap = offAperti().sort((a, b) => (PRIO_N[a.priorita] ?? 1) - (PRIO_N[b.priorita] ?? 1) || String(a.inviato?.data || "").localeCompare(String(b.inviato?.data || "")));
     const gruppi = (isAdmin() ? ["pronta", "da_fare", "in_lavorazione", "attesa_pezzi"] : ["da_fare", "in_lavorazione", "attesa_pezzi", "pronta"])
       .map(st => [st, ap.filter(j => j.stato === st)]).filter(([, l]) => l.length);
     const chiuse = S.officina.filter(j => j.stato === "chiusa").sort((a, b) => String(b.chiusa?.data || "").localeCompare(String(a.chiusa?.data || ""))).slice(0, 8);
     const titoli = { da_fare: "Da fare", in_lavorazione: "In lavorazione", attesa_pezzi: "In attesa pezzi", pronta: isAdmin() ? "Pronte: da confermare" : "Pronte: in attesa di conferma" };
-    return `<div class="bar"><h2>Officina <span class="num" style="color:var(--muted);font-weight:600">${ap.length}</span></h2>${isAdmin() ? `<button class="btn" data-act="offCosto">Costo orario: ${costoOrario ? fmtE(costoOrario) + "/h" : "da impostare"}</button>` : ""}</div>
+    return `<div class="bar"><h2>Officina <span class="num" style="color:var(--muted);font-weight:600">${ap.length}</span></h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="sapApri">Sapere dell'officina</button>${isAdmin() ? `<button class="btn" data-act="offCosto">Costo orario: ${costoOrario ? fmtE(costoOrario) + "/h" : "da impostare"}</button>` : ""}</div></div>
       ${ap.length ? "" : `<div class="card empty-big"><h2>Nessuna moto da sistemare</h2><p>${isAdmin() ? "Per mandare una moto: apri la moto (o il riquadro Da sistemare) e premi Manda in officina." : "Quando ti mandano una moto compare qui."}</p></div>`}
       ${gruppi.map(([st, l]) => `<div class="section"><div class="section-h"><h3>${titoli[st]} · ${l.length}</h3></div><div class="off-grid">${l.map(cardLavoro).join("")}</div></div>`).join("")}
       ${chiuse.length ? `<div class="section"><div class="section-h"><h3>Chiuse di recente</h3></div><div class="list">${chiuse.map(j => { const m = getMoto(j.motoId) || {}; return `<div class="row row-doc" data-act="openOff" data-id="${esc(j.id)}" style="cursor:pointer"><div>${numTag(m).replace('class="nr"', 'class="nr" style="margin:0 4px 0 0"')}<b>${esc(motoName(m))}</b><div class="meta">Chiusa il ${esc(fmtDT(j.chiusa?.data))}${j.chiusa?.chi ? " da " + esc(j.chiusa.chi) : ""}</div></div><div></div></div>`; }).join("")}</div></div>` : ""}`;
@@ -1387,6 +1534,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
         <div><span>Arrivata</span><b>${esc(fmtDT(j.inviato?.data))}</b></div>
       </div>
       ${j.nota ? `<div class="note" style="margin:0;white-space:pre-wrap"><b>Nota:</b> ${esc(j.nota)}</div>` : ""}
+      ${j.causa?.testo ? `<div class="note" style="margin:0;white-space:pre-wrap"><b>Causa trovata:</b> ${esc(j.causa.testo)}${j.causa.chi ? `<span class="meta"> · ${esc(j.causa.chi)}</span>` : ""}</div>` : ""}
     </div>
     ${aperto ? `<div class="section"><div class="section-h"><h3>Stato</h3></div><div class="off-stati">${["da_fare", "in_lavorazione", "attesa_pezzi", "pronta"].map(st => `<button class="${st}${j.stato === st ? " on" : ""}" data-act="offStato" data-id="${st}">${STATI_OFF[st]}</button>`).join("")}</div>
       ${j.stato === "pronta" && isMecc() ? `<p class="sub" style="padding:8px 16px 0;color:var(--muted)">In attesa che il responsabile la controlli e la rimetta disponibile.</p>` : ""}</div>` : ""}
@@ -1454,11 +1602,21 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     mandaOff: (id, el) => formOfficina(id, el.dataset.pid),
     offStato: (st) => offTry(async () => {
       const j = offCur(); if (!j) return;
+      if (st === "pronta" && j.stato !== "pronta") { formCausa(j); return; }
       await offRpc("officina_lavora", { p_id: j.id, p_stato: st, p_ore: offDraft?.ore === "" ? null : num(String(offDraft?.ore ?? "")), p_note: offDraft?.note ?? null });
       const m = getMoto(j.motoId) || {};
       if (st === "pronta") { avvisaAdmin(`Moto pronta: N. ${m.numero ?? "–"} ${motoName(m)}`, "Il meccanico l'ha finita: controllala e confermala per rimetterla disponibile."); toast("Segnata come pronta: il responsabile riceve l'avviso"); }
       else toast("Stato: " + STATI_OFF[st]);
     }),
+    sapApri: () => { sapere = true; offId = null; render(); window.scrollTo(0, 0); },
+    sapChiudi: () => { sapere = null; render(); },
+    sapTab: (k) => { sapereTab = k; render(); },
+    sapNuovo: () => formSapere(null),
+    sapModifica: (id) => formSapere((conoscenze || []).find(x => x.id === id)),
+    sapElimina: (id) => openConfirm("Eliminare questo trucco?", "Elimina", async () => { const { error } = await sb.rpc("conoscenze_elimina", { p_id: id }); if (error) throw error; toast("Eliminato"); caricaSapere(true); }),
+    sapCaricaMan: () => caricaManuale(),
+    sapApriMan: async (id) => { const x = (manuali || []).find(y => y.id === id); if (!x?.path) return; const w = window.open("", "_blank"); const { data, error } = await sb.storage.from("manuali").createSignedUrl(x.path, 600); if (error || !data) { if (w) w.close(); toast("Non riesco ad aprire il manuale."); return; } if (w) w.location = data.signedUrl; else location.href = data.signedUrl; },
+    sapDelMan: (id) => openConfirm("Eliminare questo manuale? L'AI non potrà più leggerlo.", "Elimina", async () => { const x = (manuali || []).find(y => y.id === id); const { error } = await sb.from("manuali").delete().eq("id", id); if (error) throw error; if (x?.path) await sb.storage.from("manuali").remove([x.path]).catch(() => {}); toast("Manuale eliminato"); caricaSapere(true); }),
     offAI: () => { const j = offCur(); if (j) chiediAI(j); },
     offSalva: () => offTry(async () => { const j = offCur(); if (!j) return; await offRpc("officina_lavora", { p_id: j.id, p_stato: null, p_ore: offDraft.ore === "" ? null : num(String(offDraft.ore)), p_note: offDraft.note }); toast("Salvato"); }),
     offPz: (rid, el) => offTry(async () => { const j = offCur(); if (j) await offPezzi(j, rid, Number(el.dataset.d) || 1); }),
@@ -1519,7 +1677,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     else if (view === "ricambi") body = vRicambi();
     else if (view === "demolite") body = vDemolite();
     else body = vReport();
-    const fid = document.activeElement && (["q", "mq", "ck_km", "ck_altre", "off_ore", "off_note"].includes(document.activeElement.id) || /^ckn_/.test(document.activeElement.id)) ? document.activeElement.id : null;
+    const fid = document.activeElement && (["q", "mq", "sapq", "ck_km", "ck_altre", "off_ore", "off_note"].includes(document.activeElement.id) || /^ckn_/.test(document.activeElement.id)) ? document.activeElement.id : null;
     const caret = fid ? document.activeElement.selectionStart : null;
     $("#app").innerHTML = notice + body;
     if (fid && $("#" + fid)) { $("#" + fid).focus(); try { $("#" + fid).setSelectionRange(caret, caret); } catch (e) {} }
@@ -1631,7 +1789,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     const el = e.target.closest("[data-act]"); if (!el) return;
     const f = A[el.dataset.act]; if (f) { e.preventDefault(); f(el.dataset.id, el); }
   });
-  document.addEventListener("input", (e) => { if (e.target.id === "q") { q = e.target.value; render(); } if (e.target.id === "mq") { mq = e.target.value; render(); } });
+  document.addEventListener("input", (e) => { if (e.target.id === "q") { q = e.target.value; render(); } if (e.target.id === "mq") { mq = e.target.value; render(); } if (e.target.id === "sapq") { sapereQ = e.target.value; render(); } });
   document.addEventListener("change", (e) => {
     if (e.target.id === "rcsort") { rcSort = e.target.value; render(); }
     if (e.target.id === "fsede") { fSede = e.target.value; render(); }
@@ -1645,11 +1803,11 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (h.startsWith("invito-")) { view = "moto"; render(); return; }
     view = ["moto", "check", "ricambi", "report", "officina", "demolite"].includes(h) ? h : "moto";
     if (view !== "moto") { motoId = null; backDem = false; }
-    if (view !== "officina") offId = null;
+    if (view !== "officina") { offId = null; sapere = null; }
     render();
   }
   window.addEventListener("hashchange", route);
-  document.querySelectorAll("#tabs a").forEach(a => a.addEventListener("click", () => { if (a.dataset.v === "moto" && view === "moto") { motoId = null; render(); } if (a.dataset.v === "officina" && view === "officina") { offId = null; render(); } }));
+  document.querySelectorAll("#tabs a").forEach(a => a.addEventListener("click", () => { if (a.dataset.v === "moto" && view === "moto") { motoId = null; render(); } if (a.dataset.v === "officina" && view === "officina") { offId = null; sapere = null; render(); } }));
   route();
 
   // ---------- login ----------
@@ -1993,7 +2151,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.12.10-e";
+  const APP_VERSION = "2026.12.10-f";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });

@@ -12,14 +12,15 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 const MODELLO = "claude-sonnet-5-5";
 
 const SISTEMA = `Sei il capo officina esperto di scooter (soprattutto Vespa, Liberty, Zip) di un'azienda di noleggio.
-Ricevi: la moto da riparare, i problemi segnalati, lo storico delle sue riparazioni, le riparazioni più simili fatte su altre moto della flotta e cosa c'è in magazzino.
+Ricevi: la moto da riparare, i problemi segnalati, lo storico delle sue riparazioni, le riparazioni più simili fatte su altre moto della flotta, cosa c'è in magazzino,
+il "sapere dell'officina" (trucchi scritti dai meccanici e schede tecniche: hanno la precedenza se pertinenti) ed estratti dei manuali d'officina (cita "manuale <titolo> p. N" quando usi un dato preso da lì, es. coppie di serraggio, giochi, quantità).
 Rispondi in italiano, breve e pratico, per un meccanico al banco. Usa esattamente queste sezioni, con righe che iniziano con "- ":
 CAUSA PROBABILE
 LAVORAZIONI CONSIGLIATE (in ordine, dalla verifica più veloce)
 PEZZI (nome e codice se noto; scrivi "in magazzino" o "da ordinare" in base ai dati; preferisci un usato buono se c'è)
 TEMPO STIMATO
 ATTENZIONE (ricorrenze su questa moto, controlli collegati; ometti la sezione se non c'è nulla)
-Basati sullo storico fornito e dillo quando un consiglio viene da quanti casi ("4 casi su 6"). Se lo storico non basta, dillo e dai il controllo standard.
+Basati sui dati forniti e dillo quando un consiglio viene da quanti casi ("4 casi su 6"). Se lo storico non basta, dillo e dai il controllo standard.
 Non indicare mai prezzi o costi. Niente introduzioni né saluti. Massimo 220 parole.`;
 
 const taglia = (v: unknown, n: number) => String(v ?? "").slice(0, n);
@@ -52,15 +53,23 @@ Deno.serve(async (req) => {
     noteMeccanico: taglia(c.noteMeccanico, 600),
     storiaQuestaMoto: (Array.isArray(c.storia) ? c.storia : []).slice(0, 20).map(pulisci),
     casiSimiliFlotta: (Array.isArray(c.simili) ? c.simili : []).slice(0, 25).map(pulisci),
+    sapereOfficina: (Array.isArray(c.sapere) ? c.sapere : []).slice(0, 12).map((k: Record<string, unknown>) => ({ titolo: taglia(k.titolo, 160), vale: taglia(k.modello, 60), tipo: taglia(k.tipo, 10), testo: taglia(k.testo, 1500), fonte: taglia(k.fonte, 200) })),
     magazzino: (Array.isArray(c.magazzino) ? c.magazzino : []).slice(0, 40).map((r: Record<string, unknown>) => ({ nome: taglia(r.nome, 80), codice: taglia(r.codice, 30), nuovi: Number(r.nuovi) || 0, usati: Number(r.usati) || 0 })),
   };
+
+  // pagine dei manuali più pertinenti (ricerca a parole nel database)
+  const parole = (Array.isArray(c.parole) ? c.parole : []).map((w: unknown) => taglia(w, 30)).filter(Boolean).slice(0, 15);
+  if (parole.length) {
+    const { data: pag } = await sb.rpc("manuali_cerca", { p_parole: parole, p_modello: taglia(c.modello, 80) || null, p_max: 5 });
+    if (Array.isArray(pag) && pag.length) (ctx as Record<string, unknown>).estrattiManuali = pag.map((p: Record<string, unknown>) => ({ manuale: p.titolo, modello: p.modello, pagina: p.pagina, testo: taglia(p.testo, 2200) }));
+  }
 
   let testo = "";
   try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODELLO, max_tokens: 900, system: SISTEMA, messages: [{ role: "user", content: "Dati del lavoro (JSON):\n" + JSON.stringify(ctx) }] }),
+      body: JSON.stringify({ model: MODELLO, max_tokens: 1000, system: SISTEMA, messages: [{ role: "user", content: "Dati del lavoro (JSON):\n" + JSON.stringify(ctx) }] }),
     });
     const out = await r.json();
     if (!r.ok) return json({ error: "ai", messaggio: out?.error?.message || "Errore dal servizio AI" }, 502);
