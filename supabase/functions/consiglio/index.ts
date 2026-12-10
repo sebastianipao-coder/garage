@@ -1,7 +1,7 @@
 // Garage: "Chiedi all'AI" in officina.
 // L'app manda il problema, la moto e le riparazioni simili già trovate nello storico (senza prezzi).
 // Qui controllo chi chiede (admin o meccanico, con limite giornaliero), chiedo a Claude e salvo la risposta sul lavoro.
-// La chiave è nel segreto ANTHROPIC_API_KEY delle Edge Functions: non sta mai nel codice né nell'app.
+// La chiave è nel segreto GEMINI_API_KEY (gratuito) o ANTHROPIC_API_KEY delle Edge Functions: mai nel codice né nell'app.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const cors = {
@@ -32,8 +32,10 @@ Deno.serve(async (req) => {
   if (!/^Bearer\s+\S+/i.test(auth)) return json({ error: "non autorizzato" }, 401);
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
 
-  const key = (Deno.env.get("ANTHROPIC_API_KEY") || "").trim().replace(/^["']|["']$/g, "");
-  if (!key) return json({ error: "chiave", messaggio: "Manca la chiave AI: va aggiunta nei segreti delle Edge Functions di Supabase con il nome ANTHROPIC_API_KEY." }, 503);
+  // motore: Gemini (gratuito con chiave di Google AI Studio) se c'è GEMINI_API_KEY, altrimenti Claude
+  const pulita = (n: string) => (Deno.env.get(n) || "").trim().replace(/^["']|["']$/g, "");
+  const gemini = pulita("GEMINI_API_KEY"), key = pulita("ANTHROPIC_API_KEY");
+  if (!gemini && !key) return json({ error: "chiave", messaggio: "Manca la chiave AI: va aggiunta nei segreti delle Edge Functions di Supabase con il nome GEMINI_API_KEY." }, 503);
 
   const body = await req.json().catch(() => null);
   const jobId = String(body?.jobId || "");
@@ -65,15 +67,31 @@ Deno.serve(async (req) => {
   }
 
   let testo = "";
+  const domanda = "Dati del lavoro (JSON):\n" + JSON.stringify(ctx);
   try {
-    const corpo = JSON.stringify({ model: MODELLO, max_tokens: 1000, system: SISTEMA, messages: [{ role: "user", content: "Dati del lavoro (JSON):\n" + JSON.stringify(ctx) }] });
-    const chiama = (h: Record<string, string>) => fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { ...h, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: corpo });
-    // chiavi API classiche: x-api-key; chiavi legate all'utente (sk-ant-usr-…): Authorization Bearer
-    let r = await chiama(key.startsWith("sk-ant-usr") ? { "authorization": "Bearer " + key } : { "x-api-key": key });
-    if (r.status === 401) r = await chiama(key.startsWith("sk-ant-usr") ? { "x-api-key": key } : { "authorization": "Bearer " + key });
-    const out = await r.json();
-    if (!r.ok) return json({ error: "ai", messaggio: out?.error?.message || "Errore dal servizio AI" }, 502);
-    testo = (out.content || []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("\n").trim();
+    if (gemini) {
+      // prima il Flash più recente, poi il Flash-Lite se il primo è occupato o non disponibile
+      let out: Record<string, any> = {}, ok = false, msg = "";
+      for (const modello of ["gemini-flash-latest", "gemini-flash-lite-latest"]) {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modello}:generateContent`, {
+          method: "POST",
+          headers: { "x-goog-api-key": gemini, "content-type": "application/json" },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: SISTEMA }] }, contents: [{ role: "user", parts: [{ text: domanda }] }], generationConfig: { maxOutputTokens: 2048, temperature: 0.3 } }),
+        });
+        out = await r.json().catch(() => ({}));
+        if (r.ok) { ok = true; break; }
+        msg = out?.error?.message || `Errore ${r.status} dal servizio AI`;
+        if (![404, 429, 500, 503].includes(r.status)) break;
+      }
+      if (!ok) return json({ error: "ai", messaggio: /quota|exhausted|rate/i.test(msg) ? "Limite gratuito di Gemini raggiunto per ora: riprova più tardi." : msg }, 502);
+      testo = (out.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || "").join("").trim();
+    } else {
+      const corpo = JSON.stringify({ model: MODELLO, max_tokens: 1000, system: SISTEMA, messages: [{ role: "user", content: domanda }] });
+      const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: corpo });
+      const out = await r.json();
+      if (!r.ok) return json({ error: "ai", messaggio: out?.error?.message || "Errore dal servizio AI" }, 502);
+      testo = (out.content || []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("\n").trim();
+    }
   } catch (_e) {
     return json({ error: "ai", messaggio: "Il servizio AI non risponde: riprova tra poco." }, 502);
   }

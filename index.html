@@ -1319,8 +1319,8 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
   }
   // la risposta dell'AI: testo semplice con titoli in maiuscolo e righe "- "
   const aiHtml = (t) => esc(t).split("\n").map(l => { const x = l.trim(); if (!x) return ""; if (/^[A-ZÀ-Ü][A-ZÀ-Ü '()/,.-]{3,}$/.test(x.replace(/\*/g, ""))) return `<div style="font-weight:700;margin-top:10px;font-size:13px;letter-spacing:.02em;color:var(--muted)">${x.replace(/\*/g, "")}</div>`; return `<div style="padding-left:${/^[-•]/.test(x) ? "12px" : "0"};text-indent:${/^[-•]/.test(x) ? "-10px" : "0"}">${x.replace(/^[-•]\s*/, "• ").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</div>`; }).join("");
-  // "Chiedi all'AI" spento: richiede credito a pagamento su Claude Console. Il motore interno resta gratis.
-  const AI_ATTIVA = false;
+  // "Chiedi all'AI": usa Gemini gratuito (segreto GEMINI_API_KEY in Supabase)
+  const AI_ATTIVA = true;
   let aiInCorso = null;
   async function chiediAI(j) {
     const m = getMoto(j.motoId) || {};
@@ -2153,7 +2153,7 @@ nav.tabs[hidden], #logout[hidden] { display: none; }
     if (session && !recovery) loadAll(); else render();
   }
   init();
-  const APP_VERSION = "2026.12.10-g";
+  const APP_VERSION = "2026.12.10-h";
   if ("serviceWorker" in navigator) {
     let ricaricato = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (ricaricato) return; ricaricato = true; location.reload(); });
